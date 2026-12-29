@@ -1,26 +1,220 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --bg: #080E1C;
+  --surface: rgba(11, 20, 38, 0.94);
+  --surface-strong: rgba(12, 21, 40, 0.98);
+  --border: rgba(56, 168, 255, 0.34);
+  --border-strong: rgba(255, 110, 26, 0.86);
+  --ink: #F8FAFC;
+  --muted: #B8CAE4;
+  --accent: #FF6E1A;
+  --accent-2: #FFC414;
+  --accent-soft: rgba(255, 110, 26, 0.24);
+  --accent-2-soft: rgba(28, 142, 255, 0.22);
+  --accent-ink: #120802;
+  --bar-bg: rgba(7, 13, 28, 0.92);
+  --bar-border: rgba(255, 255, 255, 0.2);
+  --btn-bg: rgba(255, 255, 255, 0.11);
+  --btn-border: rgba(255, 255, 255, 0.28);
+  --btn-hover: rgba(255, 255, 255, 0.19);
+  --card-sub: rgba(255, 255, 255, 0.05);
+  --chip-bg: rgba(255, 255, 255, 0.09);
+  --input-bg: rgba(0, 0, 0, 0.38);
+  --overlay-backdrop: rgba(4, 7, 16, 0.62);
+  --drawer-top: #121D35;
+  --drawer-bot: #09101F;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+    transition: background-color 450ms ease, color 350ms ease;
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.flow-glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 12px 28px -14px rgba(10, 18, 34, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.flow-glass-strong {
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 16px 38px -16px rgba(10, 18, 34, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Solid pill button so floating section controls never lose contrast over bright 3D lines */
+.solid-pill {
+  background: var(--bar-bg);
+  color: var(--ink);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 8px 22px -10px rgba(10, 18, 34, 0.45);
+  transition: transform 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.solid-pill:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: translateY(-1px);
+}
+
+/* Zero-blur opaque matte surface for tall scrollable drawers & modals over live WebGL (60-120fps!) */
+.clipboard-surface {
+  background: linear-gradient(180deg, var(--drawer-top) 0%, var(--drawer-bot) 100%);
+  border: 1px solid var(--border);
+  box-shadow:
+    -20px 0 60px -24px rgba(10, 18, 34, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  contain: layout paint;
+}
+
+.smooth-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  transform: translateZ(0);
+}
+
+.flow-input {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.flow-input::placeholder {
+  color: var(--muted);
+  opacity: 0.72;
+}
+
+.flow-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+}
+
+.accent-btn {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  color: var(--accent-ink);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 8px 26px -6px var(--accent-soft),
+    0 0 0 1px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+
+.accent-btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 30px -6px var(--accent-soft),
+    0 0 0 2px var(--border-strong),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.accent-btn:active {
+  transform: scale(0.97);
+}
+
+/* High-visibility secondary action button adapting to Dark & Light modes */
+.ui-btn {
+  background: var(--btn-bg);
+  color: var(--ink);
+  border: 1px solid var(--btn-border);
+  box-shadow:
+    0 4px 14px -6px rgba(10, 18, 34, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.ui-btn:hover {
+  background: var(--btn-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.ui-btn:active {
+  transform: scale(0.97);
+}
+
+/* High-contrast capsule bar adapting cleanly to Dark & Light modes */
+.ui-bar {
+  background: var(--bar-bg);
+  border: 1px solid var(--bar-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    0 12px 30px -12px rgba(10, 18, 34, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Big, unmistakable volleyball CTA button inside cards */
+.card-cta-btn {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.card-cta-btn:hover {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  color: var(--accent-ink);
+  border-color: transparent;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -6px var(--accent-soft);
+}
+
+.barcode-strip {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ink) 0px,
+    var(--ink) 2px,
+    transparent 2px,
+    transparent 5px,
+    var(--ink) 5px,
+    var(--ink) 6px,
+    transparent 6px,
+    transparent 10px,
+    var(--ink) 10px,
+    var(--ink) 13px,
+    transparent 13px,
+    transparent 15px
+  );
+  opacity: 0.55;
 }

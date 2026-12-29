@@ -1,0 +1,100 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length 2405 >>
+stream
+BT
+/F1 14 Tf
+48 750 Td
+(JASKIRAT SINGH - SYSTEMS ARCHITECT & SOFTWARE DEVELOPER) Tj
+/F1 9.5 Tf
+0 -18 Td
+(GitHub: https://github.com/Jaskirat-Singh77 | Email: jaskirat.singh.dev@gmail.com) Tj
+0 -14 Td
+(------------------------------------------------------------------------) Tj
+0 -14 Td
+(SUMMARY) Tj
+0 -14 Td
+(Software Developer specializing in scalable web and backend architecture,) Tj
+0 -14 Td
+(Hybrid RAG pipelines, and real-time IoT systems. Driven by competitive) Tj
+0 -14 Td
+(problem-solving, critical analysis, and Agile team leadership.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(EXPERIENCE & LEADERSHIP) Tj
+0 -14 Td
+(- Software Developer Intern @ Velocity Venture [Summer 2025]) Tj
+0 -14 Td
+(  Full SDLC in an Agile team; normalized PostgreSQL schemas, 10+ REST APIs,) Tj
+0 -14 Td
+(  6+ ERP modules, automated data sync cutting manual delays by ~40%.) Tj
+0 -14 Td
+(- Open-Source Contributor @ GSSoC 25) Tj
+0 -14 Td
+(  Contributed production code across distributed repositories.) Tj
+0 -14 Td
+(- Unstop Campus Ambassador) Tj
+0 -14 Td
+(  Managing teams, delegating roles/tasks, orchestrating campus tech events.) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(SIGNATURE PROJECTS) Tj
+0 -14 Td
+(- ResearchGuard [Hybrid RAG Fact-Checker]) Tj
+0 -14 Td
+(  73%+ chunk reduction [15 Europe PMC papers -> top 4 chunks] via BM25 + BGE) Tj
+0 -14 Td
+(  Reciprocal Rank Fusion [RRF] and deterministic Anti-Hallucination Guard.) Tj
+0 -14 Td
+(- Harmoni Hand [AI IoT Music Glove]) Tj
+0 -14 Td
+(  500+ sensor readings/min across 3 datasets, <100 ms latency, 90%+ accuracy.) Tj
+0 -14 Td
+(  Stack: C++, Arduino, Python, IMU/Flex/ToF Sensors, OpenAI, Gemini, ElevenLabs.) Tj
+0 -14 Td
+(- Enterprise ERP Backend) Tj
+0 -14 Td
+(  Normalized PostgreSQL schemas, 10+ REST APIs, 6+ modules [~40% faster sync].) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(HONORS & CONQUESTS) Tj
+0 -14 Td
+(- 600+ DSA Problems Solved [C++ / LeetCode / Codolio]) Tj
+0 -14 Td
+(- 2x MLH Hackathon Champion [1st @ Brainwave 2.0 DTU & HackByte 3.0 IIITDM]) Tj
+0 -14 Td
+(- 2x 1st Place @ CU Project Expo [1,000+ entries]) Tj
+0 -14 Td
+(- 2x Academic Achiever Award [Chandigarh University]) Tj
+0 -14 Td
+() Tj
+0 -14 Td
+(TECH STACK) Tj
+0 -14 Td
+(- Backend & DB: C++, Python, Java, SQL, PostgreSQL, MongoDB, REST APIs) Tj
+0 -14 Td
+(- AI & RAG: OpenAI, Gemini, Groq, BM25, BGE Embeddings, ElevenLabs) Tj
+0 -14 Td
+(- Web & IoT: Full-Stack Web Dev, Streamlit, Arduino, IMU/Flex/ToF Sensors) Tj
+0 -14 Td
+ET
+endstream
+endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000002698 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+2768
+%%EOF
