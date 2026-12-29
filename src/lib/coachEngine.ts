@@ -245,7 +245,7 @@ const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     keywords: ["ref", "referee", "whistle", "chair", "tour", "orbit", "camera", "free", "cam", "theme", "themes", "color", "colors", "command", "palette", "shortcut", "controls", "navigate", "play", "how"],
     phrases: ["what does the referee do", "how to navigate", "play tour", "free cam", "keyboard shortcuts"],
     answer:
-      "Quick court guide:\n• Referee on the high chair: Click him for live match telemetry (chapters scouted, rally count, time on court), whistle sound toggle, 1-click Unexplored Play toss, and 30s Dossier pitch. He also signals POINT on Service Ace and OUT on form errors!\n• Play Tour: Plays the entire match automatically from opening serve through all 8 zones + finale Ace.\n• Cmd/Ctrl+K: Call a Play search palette.\n• Camera: Drag to orbit and scroll to zoom freely inside the 3D stadium.\n• Arrow keys / 1–8 jump chapters, and the header toggle switches Dark / Light mode.",
+      "Quick court guide:\n• Referee on the high chair: Click him for live match telemetry (chapters scouted, rally count, time on court), whistle sound toggle, 1-click Unexplored Play toss, and 30s Dossier pitch. He also signals POINT on Service Ace and OUT on form errors!\n• Play Tour: Plays the entire match automatically from opening serve through all 8 zones + finale Ace.\n• Cmd/Ctrl+K: Call a Play search palette.\n• Camera: Smoothly glides automatically to each court zone with gentle pointer parallax.\n• Arrow keys / 1–8 jump chapters, and the header toggle switches Dark / Light mode.",
     actions: [
       { label: "Call the Referee", kind: "referee" },
       { label: "Start Full Match Tour", kind: "tour" },

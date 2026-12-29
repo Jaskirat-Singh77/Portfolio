@@ -2,7 +2,7 @@
 
 An interactive 3D software engineering portfolio built with Next.js (App Router), React 19, Three.js / React Three Fiber, Framer Motion, and Tailwind CSS.
 
-Navigate across an enclosed 360° indoor volleyball arena where each player represents a section of the portfolio. Serve to start the match, rally or spike across the net, inspect project playbooks, orbit freely inside the stadium, toggle Dark/Light mode, or chat with the sideline Coach AI.
+Navigate across an enclosed 360° indoor volleyball arena where each player represents a section of the portfolio. Serve to start the match, rally or spike across the net, inspect project playbooks, toggle Dark/Light mode, or chat with the sideline Coach AI.
 
 ## Features
 
@@ -12,7 +12,7 @@ Navigate across an enclosed 360° indoor volleyball arena where each player repr
 - **Full-Match Tour** — Automated broadcast tour covering every zone, spotlight playbooks, and a Service Ace finale.
 - **Sideline Coach AI & Referee Telemetry** — Click either team coach bench for Q&A with jump-to-play actions, or click the referee high chair for match progress, clock, whistle audio toggle, and random unexplored zone toss.
 - **Dark & Light Modes** — Balanced color-theory Dark and Light arena themes with a one-click header toggle.
-- **Keyboard & Quick Controls** — `⌘K` / `Ctrl+K` command palette, `←` / `→` arrows, `1`–`8` zone shortcuts, drag-to-orbit, scroll-to-zoom, and click-outside dismissal for every popup.
+- **Keyboard & Quick Controls** — `⌘K` / `Ctrl+K` command palette, `←` / `→` arrows, `1`–`8` zone shortcuts, and click-outside dismissal for every popup.
 
 ## Tech Stack
 

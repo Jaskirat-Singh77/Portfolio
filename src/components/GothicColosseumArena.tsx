@@ -208,7 +208,6 @@ export function GothicColosseumArena() {
   const [dossierOpen, setDossierOpen] = useState(false);
   const [deepDive, setDeepDive] = useState<DeepDiveTarget | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [cameraResetKey, setCameraResetKey] = useState(0);
 
   // Full-Match Broadcast Tour Director
   const [tourActive, setTourActive] = useState(false);
@@ -236,7 +235,6 @@ export function GothicColosseumArena() {
   const [matchStartMs, setMatchStartMs] = useState<number | null>(null);
   const [guideOpen, setGuideOpen] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showCamHint, setShowCamHint] = useState(true);
   const refSignalSeqRef = useRef(0);
   const refResetTimerRef = useRef<number | null>(null);
   const promptSeqRef = useRef(0);
@@ -575,7 +573,6 @@ export function GothicColosseumArena() {
     setCommandOpen(false);
     setCoachOpen(false);
     setRefereeOpen(false);
-    setCameraResetKey((k) => k + 1);
     setGuideOpen(false);
     setTourActive(false);
     setTourPaused(false);
@@ -595,7 +592,6 @@ export function GothicColosseumArena() {
         setTourPaused(false);
         clearTourTimers();
       }
-      setCameraResetKey((k) => k + 1);
 
       if (!isAwakened) {
         clearTimers();
@@ -693,7 +689,6 @@ export function GothicColosseumArena() {
       setTourActive(false);
       setTourPaused(false);
       clearTourTimers();
-      setCameraResetKey((k) => k + 1);
       if (!isAwakened || activeFigure === section) {
         launchPassTo(section);
         handleOpenDeepDive(target);
@@ -732,7 +727,6 @@ export function GothicColosseumArena() {
       clearTourTimers();
       setTourStepIdx(idx);
       setTourRunId((n) => n + 1);
-      setCameraResetKey((k) => k + 1);
       setCommandOpen(false);
       setDossierOpen(false);
       setRefereeOpen(false);
@@ -777,7 +771,6 @@ export function GothicColosseumArena() {
     }
 
     setDeepDive(null);
-    setCameraResetKey((k) => k + 1);
     setCommandOpen(false);
     setDossierOpen(false);
     setRefereeOpen(false);
@@ -1166,7 +1159,6 @@ export function GothicColosseumArena() {
         isAwakened={isAwakened}
         figuresRaised={figuresRaised}
         activeFigure={activeFigure}
-        cameraResetKey={cameraResetKey}
         brightShowcase={!hasPopupOpen}
         ballFlight={ballFlight}
         restingBallPos={restingBallPos}
@@ -1177,7 +1169,6 @@ export function GothicColosseumArena() {
         scoreboard={scoreboardData}
         onClickReferee={handleClickReferee}
         onClickCoach={handleClickCoach}
-        onUserOrbitStart={handleStopTour}
         onSelectFigure={handleSelectFigure}
         onBallFlightComplete={handleBallFlightComplete}
         projectorRef={projectorRef}
@@ -1500,31 +1491,6 @@ export function GothicColosseumArena() {
           </AnimatePresence>
         </div>
       </header>
-
-      {/* Subtle Dismissible Camera Control Hint (top-left below header) */}
-      <AnimatePresence>
-        {isAwakened && showCamHint && !tourActive && !guideOpen && !coachOpen && !deepDive && !menuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            className="ui-bar fixed top-[74px] left-4 z-20 hidden items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-xs md:flex"
-            style={{ color: "var(--muted)" }}
-          >
-            <MousePointerClick className="h-3.5 w-3.5" style={{ color: "var(--accent-2)" }} />
-            <span>Drag to orbit · Scroll or use dock</span>
-            <button
-              type="button"
-              onClick={() => setShowCamHint(false)}
-              aria-label="Dismiss camera hint"
-              className="ml-0.5 rounded-full p-0.5 hover:bg-white/15 cursor-pointer"
-              style={{ color: "var(--ink)" }}
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Full-Match Broadcast Director HUD Bar (visible during Play Tour) */}
       <AnimatePresence>
@@ -1858,10 +1824,10 @@ export function GothicColosseumArena() {
                 >
                   <MousePointerClick className="h-5 w-5" style={{ color: "var(--accent-2)" }} />
                   <div className="mt-2 font-display text-sm font-bold" style={{ color: "var(--ink)" }}>
-                    Drag &amp; Zoom
+                    Quick Navigation
                   </div>
                   <p className="mt-0.5 text-[11px] leading-snug" style={{ color: "var(--muted)" }}>
-                    Orbit freely inside the stadium or use the dock &amp; ⌘K.
+                    Use the bottom dock, arrow keys, 1–8, or press ⌘K.
                   </p>
                 </div>
 

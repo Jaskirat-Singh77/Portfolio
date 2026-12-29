@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, OrbitControls } from "@react-three/drei";
+import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import {
   COURT_3D_POINTS,
@@ -51,7 +51,6 @@ export interface StadiumCourt3DProps {
   isAwakened: boolean;
   figuresRaised: boolean;
   activeFigure: FigureId;
-  cameraResetKey?: number;
   brightShowcase?: boolean;
   ballFlight: BallFlight3D | null;
   restingBallPos: [number, number, number];
@@ -66,7 +65,6 @@ export interface StadiumCourt3DProps {
   scoreboard: ScoreboardData;
   onClickReferee?: () => void;
   onClickCoach?: () => void;
-  onUserOrbitStart?: () => void;
   onSelectFigure: (id: FigureId) => void;
   onBallFlightComplete: (flightId: number) => void;
   projectorRef: React.MutableRefObject<Project3DToScreenFn | null>;
@@ -2828,57 +2826,23 @@ function ShockwaveRing3D({
   );
 }
 
-// ---------- Strict Inner-Stadium Camera Containment Bounds ----------
-
-function clampCameraInsideStadium(
-  cam: THREE.Camera,
-  target: THREE.Vector3
-) {
-  // Clamp orbit pivot target tightly around the court core
-  target.x = THREE.MathUtils.clamp(target.x, -5.2, 5.2);
-  target.z = THREE.MathUtils.clamp(target.z, -3.2, 3.2);
-  target.y = THREE.MathUtils.clamp(target.y, -1.2, 2.2);
-
-  // Keep camera strictly inside walls (x: ±23.2, z: ±21.2) and under roof (y: 18.4)
-  cam.position.x = THREE.MathUtils.clamp(cam.position.x, -16.8, 16.8);
-  cam.position.z = THREE.MathUtils.clamp(cam.position.z, -14.2, 18.0);
-
-  // Raise floor clearance smoothly as camera floats outward above rising bleachers/audience
-  const xRatio = THREE.MathUtils.clamp((Math.abs(cam.position.x) - 10.5) / 6.3, 0, 1);
-  const zRatio = THREE.MathUtils.clamp((Math.abs(cam.position.z) - 8.2) / 9.8, 0, 1);
-  const minClearY = 2.4 + Math.max(xRatio, zRatio) * 3.6;
-
-  cam.position.y = THREE.MathUtils.clamp(cam.position.y, minClearY, 16.2);
-}
-
-// ---------- Unified Broadcast + Constrained Click-and-Drag Orbit Camera ----------
+// ---------- Smooth Curated Section Camera Rig ----------
 
 function CameraRig({
   isAwakened,
   activeFigure,
-  cameraResetKey,
   shockwave,
-  onUserOrbitStart,
   projectorRef,
 }: {
   isAwakened: boolean;
   activeFigure: FigureId;
-  cameraResetKey: number;
   shockwave: StadiumCourt3DProps["shockwave"];
-  onUserOrbitStart?: () => void;
   projectorRef: React.MutableRefObject<Project3DToScreenFn | null>;
 }) {
   const { camera, gl, pointer, size } = useThree();
   const targetLookRef = useRef(new THREE.Vector3(0, 0.9, -0.8));
   const desiredLookRef = useRef(new THREE.Vector3(0, 0.9, -0.8));
-  const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
-  const userOrbitingRef = useRef(false);
   const shakeRef = useRef<{ id: number; amp: number }>({ id: -1, amp: 0 });
-
-  // Release manual drag override smoothly whenever user switches chapter / replays serve
-  useEffect(() => {
-    userOrbitingRef.current = false;
-  }, [activeFigure, isAwakened, cameraResetKey]);
 
   useEffect(() => {
     projectorRef.current = (worldPos: [number, number, number]) => {
@@ -2924,24 +2888,15 @@ function CameraRig({
         ? Math.cos(state.clock.elapsedTime * 54) * shakeRef.current.amp * 0.7
         : 0;
 
-    // When the user clicks & drags (or zooms), let OrbitControls own the camera within strict stadium bounds!
-    if (userOrbitingRef.current) {
-      if (controlsRef.current) {
-        clampCameraInsideStadium(cam, controlsRef.current.target);
-        targetLook.copy(controlsRef.current.target);
-      }
-      return;
-    }
-
     let tx = 0;
     let ty = 9.0;
     let tz = 16.5;
 
     if (!isAwakened) {
-      const driftX = Math.sin(state.clock.elapsedTime * 0.32) * 1.6;
-      const driftY = Math.cos(state.clock.elapsedTime * 0.25) * 0.3;
-      tx = driftX + pointer.x * 0.9;
-      ty = 7.6 + driftY + pointer.y * 0.28;
+      const driftX = Math.sin(state.clock.elapsedTime * 0.32) * 1.4;
+      const driftY = Math.cos(state.clock.elapsedTime * 0.25) * 0.28;
+      tx = driftX + pointer.x * 0.85;
+      ty = 7.6 + driftY + pointer.y * 0.26;
       tz = isDesktop ? 17.6 : 18.0;
       desiredLook.set(0, 0.9, -0.8);
     } else {
@@ -2956,46 +2911,21 @@ function CameraRig({
     }
 
     cam.position.set(
-      THREE.MathUtils.damp(cam.position.x, tx, 2.0, dt) + shakeX,
-      THREE.MathUtils.damp(cam.position.y, ty, 2.0, dt) + shakeY,
-      THREE.MathUtils.damp(cam.position.z, tz, 2.0, dt)
+      THREE.MathUtils.damp(cam.position.x, tx, 2.1, dt) + shakeX,
+      THREE.MathUtils.damp(cam.position.y, ty, 2.1, dt) + shakeY,
+      THREE.MathUtils.damp(cam.position.z, tz, 2.1, dt)
     );
 
     targetLook.set(
-      THREE.MathUtils.damp(targetLook.x, desiredLook.x, 2.25, dt),
-      THREE.MathUtils.damp(targetLook.y, desiredLook.y, 2.25, dt),
-      THREE.MathUtils.damp(targetLook.z, desiredLook.z, 2.25, dt)
+      THREE.MathUtils.damp(targetLook.x, desiredLook.x, 2.3, dt),
+      THREE.MathUtils.damp(targetLook.y, desiredLook.y, 2.3, dt),
+      THREE.MathUtils.damp(targetLook.z, desiredLook.z, 2.3, dt)
     );
 
-    clampCameraInsideStadium(cam, targetLook);
-
-    // Keep OrbitControls target synced so grabbing & dragging starts cleanly with zero jump!
-    if (controlsRef.current) {
-      controlsRef.current.target.copy(targetLook);
-    }
     cam.lookAt(targetLook);
   });
 
-  return (
-    <OrbitControls
-      ref={controlsRef}
-      enabled
-      enableDamping
-      dampingFactor={0.055}
-      enablePan={false}
-      enableZoom
-      rotateSpeed={0.52}
-      zoomSpeed={0.28}
-      maxPolarAngle={Math.PI / 2 - 0.16}
-      minPolarAngle={0.32}
-      minDistance={8}
-      maxDistance={21}
-      onStart={() => {
-        userOrbitingRef.current = true;
-        onUserOrbitStart?.();
-      }}
-    />
-  );
+  return null;
 }
 
 class CanvasErrorBoundary extends React.Component<
@@ -3219,9 +3149,7 @@ export const StadiumCourt3D = React.memo(function StadiumCourt3D(
           <CameraRig
             isAwakened={props.isAwakened}
             activeFigure={props.activeFigure}
-            cameraResetKey={props.cameraResetKey ?? 0}
             shockwave={props.shockwave}
-            onUserOrbitStart={props.onUserOrbitStart}
             projectorRef={props.projectorRef}
           />
         </Canvas>
