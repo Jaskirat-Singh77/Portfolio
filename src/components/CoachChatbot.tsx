@@ -15,6 +15,7 @@ import {
   COACH_STARTER_PROMPTS,
   CoachAction,
 } from "@/lib/coachEngine";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 interface ChatMessage {
   id: number;
@@ -57,7 +58,16 @@ export function CoachChatbot({
   const lastPromptIdRef = useRef<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const timerRef = useRef<number | null>(null);
+
+  useDialogFocus({
+    open,
+    containerRef: panelRef,
+    initialFocusRef: inputRef,
+    onClose,
+    trapFocus: false,
+  });
 
   useEffect(() => {
     return () => {
@@ -67,7 +77,6 @@ export function CoachChatbot({
 
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => inputRef.current?.focus(), 140);
     const onPointerDown = (e: PointerEvent) => {
       const el = e.target as HTMLElement | null;
       if (el?.closest("[data-coach-root], [data-coach-toggle]")) return;
@@ -75,7 +84,6 @@ export function CoachChatbot({
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => {
-      window.clearTimeout(t);
       document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [open, onClose]);
@@ -140,12 +148,14 @@ export function CoachChatbot({
     <AnimatePresence>
       {open && (
         <motion.aside
+          ref={panelRef}
+          tabIndex={-1}
           initial={{ opacity: 0, x: -18, y: 8 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={{ opacity: 0, x: -14, y: 6 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           role="dialog"
-          aria-label="Coach Sideline Chatbot"
+          aria-labelledby="coach-dialog-title"
           data-coach-root=""
           className="clipboard-surface fixed bottom-20 left-3 z-50 flex h-[62vh] max-h-[540px] w-[calc(100vw-1.5rem)] max-w-[380px] flex-col overflow-hidden rounded-[24px] border will-change-transform sm:bottom-24 sm:left-5"
           style={{ borderColor: "var(--border-strong)" }}
@@ -165,7 +175,7 @@ export function CoachChatbot({
                 style={{
                   background: "var(--chip-bg)",
                   borderColor: "var(--border-strong)",
-                  color: "var(--accent)",
+                  color: "var(--accent-text)",
                 }}
               >
                 <Headphones className="h-4 w-4" />
@@ -173,6 +183,7 @@ export function CoachChatbot({
               <div>
                 <div className="flex items-center gap-1.5">
                   <span
+                    id="coach-dialog-title"
                     className="font-display text-sm font-bold"
                     style={{ color: "var(--ink)" }}
                   >
@@ -195,7 +206,7 @@ export function CoachChatbot({
                 onClick={handleReset}
                 title="Reset Coach Conversation"
                 aria-label="Reset chat"
-                className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/10 cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-[var(--btn-hover)] cursor-pointer"
                 style={{ color: "var(--muted)" }}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -204,7 +215,7 @@ export function CoachChatbot({
                 type="button"
                 onClick={onClose}
                 aria-label="Close Coach chat"
-                className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/10 cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-[var(--btn-hover)] cursor-pointer"
                 style={{ color: "var(--ink)" }}
               >
                 <X className="h-4 w-4" />
@@ -241,7 +252,7 @@ export function CoachChatbot({
                   {msg.role === "coach" && msg.tag && (
                     <div
                       className="mb-1.5 font-mono text-[11px] font-bold tracking-wider"
-                      style={{ color: "var(--accent-2)" }}
+                      style={{ color: "var(--accent-2-text)" }}
                     >
                       {msg.tag}
                     </div>
@@ -261,7 +272,7 @@ export function CoachChatbot({
                         style={{
                           background: "var(--accent-soft)",
                           borderColor: "var(--border-strong)",
-                          color: "var(--accent-2)",
+                          color: "var(--accent-2-text)",
                         }}
                       >
                         <span>{act.label}</span>
@@ -282,7 +293,7 @@ export function CoachChatbot({
                           key={sug}
                           type="button"
                           onClick={() => sendQuestion(sug)}
-                          className="rounded-full border px-2.5 py-1 font-mono text-[11px] transition hover:bg-white/10 cursor-pointer"
+                          className="rounded-full border px-2.5 py-1 font-mono text-[11px] transition hover:bg-[var(--btn-hover)] cursor-pointer"
                           style={{
                             borderColor: "var(--border)",
                             color: "var(--muted)",
@@ -302,7 +313,7 @@ export function CoachChatbot({
                 style={{
                   background: "var(--card-sub)",
                   borderColor: "var(--border)",
-                  color: "var(--accent-2)",
+                  color: "var(--accent-2-text)",
                 }}
               >
                 <Sparkles className="h-3 w-3 animate-pulse" />

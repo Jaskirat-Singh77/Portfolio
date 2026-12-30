@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -17,6 +17,7 @@ import {
   EXPERIENCE_TIMELINE,
   GRAVE_PROJECTS,
 } from "@/data/colosseumData";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { VolleyballIcon } from "./VolleyballIcon";
 
 type SheetTab = "overview" | "architecture" | "metrics" | "tradeoffs";
@@ -62,6 +63,14 @@ function DeepDiveSheetInner({
 }) {
   const [tab, setTab] = useState<SheetTab>("overview");
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const sheetRef = useRef<HTMLElement>(null);
+
+  useDialogFocus({
+    open: true,
+    containerRef: sheetRef,
+    onClose,
+    trapFocus: true,
+  });
 
   const projectIdx =
     target.kind === "project"
@@ -122,7 +131,12 @@ function DeepDiveSheetInner({
     : `Tell me about ${experience?.org}`;
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-40 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deepdive-sheet-title"
+    >
       {/* Flat dark dim backdrop — zero blur overhead over WebGL */}
       <motion.div
         initial={{ opacity: 0 }}
@@ -136,6 +150,8 @@ function DeepDiveSheetInner({
 
       {/* Silky 60fps Solid Editorial Match Sheet (zero backdrop-filter lag on scroll!) */}
       <motion.aside
+        ref={sheetRef}
+        tabIndex={-1}
         initial={{ x: "100%" }}
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
@@ -164,7 +180,7 @@ function DeepDiveSheetInner({
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-mono text-lg font-bold tracking-tight"
                 style={{
                   background: "var(--accent-soft)",
-                  color: "var(--accent)",
+                  color: "var(--accent-text)",
                   border: "1px solid var(--border-strong)",
                 }}
               >
@@ -173,7 +189,7 @@ function DeepDiveSheetInner({
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em]">
-                  <span className="font-bold" style={{ color: "var(--accent-2)" }}>
+                  <span className="font-bold" style={{ color: "var(--accent-2-text)" }}>
                     {project
                       ? `SET 0${projectIdx + 1} · ${project.rank === "S-RANK" ? "FLAGSHIP" : "PRODUCTION"}`
                       : `MATCH LOG 0${expIdx + 1}`}
@@ -185,6 +201,7 @@ function DeepDiveSheetInner({
                 </div>
 
                 <h2
+                  id="deepdive-sheet-title"
                   className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight sm:text-[28px]"
                   style={{ color: "var(--ink)" }}
                 >
@@ -208,15 +225,30 @@ function DeepDiveSheetInner({
             </button>
           </div>
 
-          {/* Clean Tab Strip + Impact Stat */}
+          {/* Clean Keyboard-Accessible Tab Strip + Impact Stat */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1">
+            <div
+              role="tablist"
+              aria-label="Playbook views"
+              className="flex items-center gap-1"
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                e.preventDefault();
+                const idx = SHEET_TABS.findIndex((t) => t.id === tab);
+                const dir = e.key === "ArrowRight" ? 1 : -1;
+                const next = SHEET_TABS[(idx + dir + SHEET_TABS.length) % SHEET_TABS.length];
+                handleTab(next.id);
+              }}
+            >
               {SHEET_TABS.map(({ id, label, icon: Icon }) => {
                 const active = tab === id;
                 return (
                   <button
                     key={id}
                     type="button"
+                    role="tab"
+                    aria-selected={active}
+                    tabIndex={active ? 0 : -1}
                     onClick={() => handleTab(id)}
                     className="relative flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer"
                     style={{
@@ -229,7 +261,7 @@ function DeepDiveSheetInner({
                         transition={{ type: "spring", stiffness: 420, damping: 34 }}
                         className="absolute inset-0 rounded-full"
                         style={{
-                          background: "linear-gradient(135deg, var(--accent), var(--accent-2))",
+                          background: "linear-gradient(135deg, var(--accent), var(--accent-cta-end))",
                         }}
                       />
                     )}
@@ -243,7 +275,7 @@ function DeepDiveSheetInner({
             <div className="flex items-baseline gap-2">
               <span
                 className="font-mono text-2xl font-bold leading-none tracking-tight"
-                style={{ color: "var(--accent)" }}
+                style={{ color: "var(--accent-text)" }}
               >
                 {project ? project.metricValue : experience?.metric}
               </span>
@@ -270,7 +302,7 @@ function DeepDiveSheetInner({
                 className="space-y-6"
               >
                 <div>
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2)" }}>
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2-text)" }}>
                     Scouting Report
                   </div>
                   <p className="mt-2.5 text-[15px] leading-relaxed" style={{ color: "var(--ink)" }}>
@@ -282,7 +314,7 @@ function DeepDiveSheetInner({
 
                 {project ? (
                   <div className="space-y-3">
-                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2)" }}>
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2-text)" }}>
                       3-Touch Match Play
                     </div>
                     {(["receive", "set", "spike"] as const).map((k, i) => {
@@ -304,7 +336,7 @@ function DeepDiveSheetInner({
                           </div>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+                              <span className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--accent-text)" }}>
                                 {s.label}
                               </span>
                               <span className="font-display text-sm font-bold" style={{ color: "var(--ink)" }}>
@@ -321,7 +353,7 @@ function DeepDiveSheetInner({
                   </div>
                 ) : (
                   <div className="space-y-2.5">
-                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2)" }}>
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2-text)" }}>
                       Key Contributions
                     </div>
                     {experience?.bullets.map((b, i) => (
@@ -330,7 +362,7 @@ function DeepDiveSheetInner({
                         className="flex items-start gap-3.5 rounded-2xl p-4 text-sm"
                         style={{ background: "var(--card-sub)", color: "var(--ink)" }}
                       >
-                        <span className="font-mono text-xs font-bold" style={{ color: "var(--accent)" }}>
+                        <span className="font-mono text-xs font-bold" style={{ color: "var(--accent-text)" }}>
                           0{i + 1}
                         </span>
                         <span className="leading-relaxed">{b}</span>
@@ -340,7 +372,7 @@ function DeepDiveSheetInner({
                 )}
 
                 <div>
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2)" }}>
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2-text)" }}>
                     Lineup &amp; Stack
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -375,7 +407,7 @@ function DeepDiveSheetInner({
                 {project && activeArchNode ? (
                   <>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2)" }}>
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2-text)" }}>
                         Tactical Play · Select a Stage Puck
                       </span>
                     </div>
@@ -510,7 +542,7 @@ function DeepDiveSheetInner({
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <div className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--accent-2)" }}>
+                            <div className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--accent-2-text)" }}>
                               {activeArchNode.role}
                             </div>
                             <h4 className="mt-0.5 font-display text-lg font-bold" style={{ color: "var(--ink)" }}>
@@ -521,7 +553,7 @@ function DeepDiveSheetInner({
                             className="rounded-full px-2.5 py-1 font-mono text-[11px] font-bold"
                             style={{
                               background: "var(--accent-soft)",
-                              color: "var(--accent)",
+                              color: "var(--accent-text)",
                             }}
                           >
                             {activeArchNode.latency}
@@ -536,7 +568,7 @@ function DeepDiveSheetInner({
                           className="mt-4 border-l-2 pl-3.5"
                           style={{ borderColor: "var(--accent-2)" }}
                         >
-                          <div className="font-mono text-[9px] font-bold uppercase tracking-widest" style={{ color: "var(--accent-2)" }}>
+                          <div className="font-mono text-[9px] font-bold uppercase tracking-widest" style={{ color: "var(--accent-2-text)" }}>
                             Design Trade-off
                           </div>
                           <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
@@ -549,7 +581,7 @@ function DeepDiveSheetInner({
                 ) : (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="rounded-2xl p-5" style={{ background: "var(--card-sub)" }}>
-                      <div className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--accent-text)" }}>
                         Formation &amp; Model
                       </div>
                       <div className="mt-1.5 font-display text-lg font-bold" style={{ color: "var(--ink)" }}>
@@ -560,7 +592,7 @@ function DeepDiveSheetInner({
                       </p>
                     </div>
                     <div className="rounded-2xl p-5" style={{ background: "var(--card-sub)" }}>
-                      <div className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--accent-2)" }}>
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--accent-2-text)" }}>
                         Core Court Systems
                       </div>
                       <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -590,7 +622,7 @@ function DeepDiveSheetInner({
                 transition={{ duration: 0.16, ease: "easeOut" }}
                 className="space-y-4"
               >
-                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2)" }}>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2-text)" }}>
                   Match Box Score · Before vs After
                 </div>
 
@@ -606,7 +638,7 @@ function DeepDiveSheetInner({
                       </h4>
                       <span
                         className="rounded-full px-2.5 py-0.5 font-mono text-xs font-bold"
-                        style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+                        style={{ background: "var(--accent-soft)", color: "var(--accent-text)" }}
                       >
                         {bar.delta}
                       </span>
@@ -630,7 +662,7 @@ function DeepDiveSheetInner({
                       </div>
 
                       <div>
-                        <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] font-bold tracking-wider" style={{ color: "var(--accent-2)" }}>
+                        <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] font-bold tracking-wider" style={{ color: "var(--accent-2-text)" }}>
                           <span>FINAL</span>
                           <span>{bar.afterLabel}</span>
                         </div>
@@ -660,7 +692,7 @@ function DeepDiveSheetInner({
                 transition={{ duration: 0.16, ease: "easeOut" }}
                 className="space-y-4"
               >
-                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2)" }}>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2-text)" }}>
                   Film Room · Engineering Notes
                 </div>
 
@@ -739,7 +771,7 @@ function DeepDiveSheetInner({
                   href={project.repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold transition hover:bg-white/10"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold transition hover:bg-[var(--btn-hover)]"
                   style={{ border: "1px solid var(--border)", color: "var(--ink)" }}
                 >
                   <GitHubMark className="h-3.5 w-3.5" />
@@ -750,7 +782,7 @@ function DeepDiveSheetInner({
               type="button"
               onClick={onClose}
               className="ui-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 font-mono text-xs font-bold cursor-pointer"
-              style={{ borderColor: "var(--border-strong)", color: "var(--accent-2)" }}
+              style={{ borderColor: "var(--border-strong)", color: "var(--accent-2-text)" }}
             >
               <VolleyballIcon className="h-3.5 w-3.5" />
               <span>Court</span>

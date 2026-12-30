@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Award, Download, ExternalLink, Printer, X } from "lucide-react";
 import {
   COLOSSEUM_META,
@@ -8,6 +9,7 @@ import {
   SKILL_CATEGORIES,
   TROPHY_VAULT,
 } from "@/data/colosseumData";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 interface SovereignDossierModalProps {
   open: boolean;
@@ -18,18 +20,23 @@ export function SovereignDossierModal({
   open,
   onClose,
 }: SovereignDossierModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus({ open, containerRef: panelRef, onClose });
+
   if (!open) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Executive Dossier"
+      aria-labelledby="dossier-modal-title"
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: "var(--overlay-backdrop)" }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="clipboard-surface smooth-scroll max-h-[88vh] w-full max-w-3xl rounded-3xl p-6 sm:p-8"
         style={{ color: "var(--ink)", borderColor: "var(--border-strong)" }}
@@ -39,11 +46,11 @@ export function SovereignDossierModal({
           style={{ borderColor: "var(--border)" }}
         >
           <div>
-            <div className="inline-flex items-center gap-1.5 font-mono text-xs tracking-wider" style={{ color: "var(--accent-2)" }}>
-              <Award className="h-4 w-4" style={{ color: "var(--accent)" }} />
+            <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tracking-wider" style={{ color: "var(--accent-2-text)" }}>
+              <Award className="h-4 w-4" style={{ color: "var(--accent-text)" }} />
               <span>100% MATCH SYNC // EXECUTIVE DOSSIER</span>
             </div>
-            <h2 className="mt-1 font-display text-2xl font-bold">
+            <h2 id="dossier-modal-title" className="mt-1 font-display text-2xl font-bold">
               {COLOSSEUM_META.fullName} — Summary &amp; Resume
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
@@ -90,7 +97,7 @@ export function SovereignDossierModal({
               className="rounded-2xl p-3.5"
               style={{ background: "var(--card-sub)", border: "1px solid var(--border)" }}
             >
-              <div className="font-mono text-xl font-bold" style={{ color: "var(--accent)" }}>
+              <div className="font-mono text-xl font-bold" style={{ color: "var(--accent-text)" }}>
                 {t.metric}
               </div>
               <div className="text-xs font-semibold">{t.title}</div>
@@ -103,7 +110,7 @@ export function SovereignDossierModal({
 
         <div className="space-y-3 text-xs">
           <div className="rounded-2xl p-4" style={{ background: "var(--card-sub)", border: "1px solid var(--border)" }}>
-            <h3 className="font-mono text-[11px] uppercase tracking-wider" style={{ color: "var(--accent-2)" }}>
+            <h3 className="font-mono text-[11px] uppercase tracking-wider" style={{ color: "var(--accent-2-text)" }}>
               Experience
             </h3>
             <div className="mt-2 space-y-2">
@@ -118,7 +125,7 @@ export function SovereignDossierModal({
           </div>
 
           <div className="rounded-2xl p-4" style={{ background: "var(--card-sub)", border: "1px solid var(--border)" }}>
-            <h3 className="font-mono text-[11px] uppercase tracking-wider" style={{ color: "var(--accent-2)" }}>
+            <h3 className="font-mono text-[11px] uppercase tracking-wider" style={{ color: "var(--accent-2-text)" }}>
               Featured Projects
             </h3>
             <ul className="mt-2 space-y-1.5" style={{ color: "var(--muted)" }}>
@@ -132,7 +139,7 @@ export function SovereignDossierModal({
           </div>
 
           <div className="rounded-2xl p-4" style={{ background: "var(--card-sub)", border: "1px solid var(--border)" }}>
-            <h3 className="font-mono text-[11px] uppercase tracking-wider" style={{ color: "var(--accent-2)" }}>
+            <h3 className="font-mono text-[11px] uppercase tracking-wider" style={{ color: "var(--accent-2-text)" }}>
               Technical Skills
             </h3>
             <div className="mt-2 space-y-1">
@@ -156,7 +163,7 @@ export function SovereignDossierModal({
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 hover:underline"
-            style={{ color: "var(--accent-2)" }}
+            style={{ color: "var(--accent-2-text)" }}
           >
             GitHub (@{COLOSSEUM_META.githubHandle})
             <ExternalLink className="h-3 w-3" />

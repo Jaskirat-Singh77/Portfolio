@@ -52,6 +52,8 @@ export interface StadiumCourt3DProps {
   figuresRaised: boolean;
   activeFigure: FigureId;
   brightShowcase?: boolean;
+  reducedMotion?: boolean;
+  onWebGLUnavailable?: () => void;
   ballFlight: BallFlight3D | null;
   restingBallPos: [number, number, number];
   hideBall?: boolean;
@@ -525,11 +527,13 @@ function SeatedAudience({
   ballPosRef,
   ballActiveRef,
   crowdExcitement,
+  reducedMotion,
 }: {
   theme: ArenaTheme;
   ballPosRef: React.MutableRefObject<THREE.Vector3>;
   ballActiveRef: React.MutableRefObject<boolean>;
   crowdExcitement?: CrowdExcitement | null;
+  reducedMotion?: boolean;
 }) {
   const torsoRef = useRef<THREE.InstancedMesh>(null);
   const headRef = useRef<THREE.InstancedMesh>(null);
@@ -697,12 +701,12 @@ function SeatedAudience({
         crowdExcitement.kind === "ace"
           ? 2.8
           : crowdExcitement.kind === "spike"
-            ? 2.15
+            ? 2.2
             : crowdExcitement.kind === "serve"
-              ? 1.35
+              ? 1.4
               : crowdExcitement.kind === "oob"
                 ? 1.15
-                : 0.72;
+                : 1.45;
       cheerRef.current = {
         id: crowdExcitement.id,
         kind: crowdExcitement.kind,
@@ -714,8 +718,8 @@ function SeatedAudience({
     }
 
     const cheerElapsed = now - cheerRef.current.start;
-    const cheering = cheerElapsed >= 0 && cheerElapsed < cheerRef.current.duration;
-    const ballMoving = ballActiveRef.current;
+    const cheering = !reducedMotion && cheerElapsed >= 0 && cheerElapsed < cheerRef.current.duration;
+    const ballMoving = !reducedMotion && ballActiveRef.current;
 
     if (!ballMoving && !cheering) {
       if (wasActiveRef.current || needsRestResetRef.current) {
@@ -764,42 +768,52 @@ function SeatedAudience({
         let deltaYaw = rawAngle - seat.rotY;
         while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
         while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
-        yaw = seat.rotY + THREE.MathUtils.clamp(deltaYaw, -0.45, 0.45);
+        yaw = seat.rotY + THREE.MathUtils.clamp(deltaYaw, -0.62, 0.62);
 
         const distX = Math.abs(bx - seat.x);
-        const waveProximity = Math.max(0, 1 - distX / 11);
-        lift += waveProximity * (0.09 + 0.08 * Math.abs(Math.sin(now * 9.0 + seat.phase)));
-        leanX += waveProximity * 0.14;
+        const waveProximity = Math.max(0, 1 - distX / 13.5);
+        const pulse = Math.abs(Math.sin(now * 10.5 + seat.phase));
+        lift += 0.06 * pulse + waveProximity * (0.14 + 0.16 * pulse);
+        leanX += 0.06 + waveProximity * 0.18;
+        swayZ += waveProximity * Math.sin(now * 9.5 + seat.phase) * 0.05;
       }
 
       if (cheering) {
         const distOrigin = Math.hypot(seat.x - ox, seat.z - oz);
-        const waveDelay = Math.max(0, cheerElapsed - distOrigin * 0.04);
-        const radialMask = waveDelay > 0 ? Math.min(1, waveDelay * 5) : 0;
+        const waveDelay = Math.max(0, cheerElapsed - distOrigin * 0.036);
+        const radialMask = waveDelay > 0 ? Math.min(1, waveDelay * 5.2) : 0;
 
         if (ck === "ace") {
           const jump = Math.abs(Math.sin(now * 11.5 + seat.phase * 1.4));
-          lift += radialMask * cheerEnv * (0.2 + jump * 0.44);
-          swayZ += radialMask * cheerEnv * Math.sin(now * 13 + seat.phase) * 0.11;
-          leanX += radialMask * cheerEnv * 0.1;
+          lift += radialMask * cheerEnv * (0.22 + jump * 0.44);
+          swayZ += radialMask * cheerEnv * Math.sin(now * 13 + seat.phase) * 0.12;
+          leanX += radialMask * cheerEnv * 0.12;
         } else if (ck === "spike") {
           const isScoringTeamFan =
             (landingSide === "away" && seat.team === "home") ||
             (landingSide === "home" && seat.team === "away");
-          const teamBoost = isScoringTeamFan ? 1.38 : seat.team === "neutral" ? 0.95 : 0.72;
+          const teamBoost = isScoringTeamFan ? 1.38 : seat.team === "neutral" ? 0.98 : 0.78;
           const jump = Math.abs(Math.sin(now * 12.2 + seat.phase));
-          lift += radialMask * cheerEnv * teamBoost * (0.14 + jump * 0.34);
-          swayZ += radialMask * cheerEnv * Math.sin(now * 11 + seat.phase) * 0.09;
+          lift += radialMask * cheerEnv * teamBoost * (0.16 + jump * 0.36);
+          swayZ += radialMask * cheerEnv * Math.sin(now * 11 + seat.phase) * 0.1;
         } else if (ck === "serve") {
-          const rise = 0.5 + 0.5 * Math.sin(now * 6.5 + seat.phase);
-          lift += radialMask * cheerEnv * (0.1 + rise * 0.18);
-          leanX += radialMask * cheerEnv * 0.08;
+          const rise = 0.5 + 0.5 * Math.sin(now * 6.8 + seat.phase);
+          lift += radialMask * cheerEnv * (0.12 + rise * 0.2);
+          leanX += radialMask * cheerEnv * 0.1;
         } else if (ck === "oob") {
           lift -= radialMask * cheerEnv * 0.08;
           leanX -= radialMask * cheerEnv * 0.14;
           yaw += radialMask * cheerEnv * Math.sin(now * 14 + seat.phase) * 0.22;
         } else {
-          lift += radialMask * cheerEnv * (0.04 + 0.09 * Math.abs(Math.sin(now * 9.5 + seat.phase)));
+          // Lively crowd clap-bounce ripple on EVERY pass between players!
+          const isReceivingFan =
+            (landingSide === "away" && seat.team === "away") ||
+            (landingSide === "home" && seat.team === "home");
+          const teamBoost = isReceivingFan ? 1.25 : 0.95;
+          const bounce = Math.abs(Math.sin(now * 11.2 + seat.phase));
+          lift += radialMask * cheerEnv * teamBoost * (0.12 + bounce * 0.24);
+          swayZ += radialMask * cheerEnv * Math.sin(now * 10.2 + seat.phase) * 0.075;
+          leanX += radialMask * cheerEnv * 0.09;
         }
       }
 
@@ -844,11 +858,13 @@ function EnclosedStadiumBowl({
   ballPosRef,
   ballActiveRef,
   crowdExcitement,
+  reducedMotion,
 }: {
   theme: ArenaTheme;
   ballPosRef: React.MutableRefObject<THREE.Vector3>;
   ballActiveRef: React.MutableRefObject<boolean>;
   crowdExcitement?: CrowdExcitement | null;
+  reducedMotion?: boolean;
 }) {
   const s = theme.scene;
   const tierColors = [s.stand0, s.stand1, s.stand2, s.stand2];
@@ -926,6 +942,7 @@ function EnclosedStadiumBowl({
         ballPosRef={ballPosRef}
         ballActiveRef={ballActiveRef}
         crowdExcitement={crowdExcitement}
+        reducedMotion={reducedMotion}
       />
 
       {/* Full-Height Outer Perimeter Arena Walls (seals the entire stadium 360°) */}
@@ -1052,12 +1069,14 @@ function StadiumStructure({
   ballPosRef,
   ballActiveRef,
   crowdExcitement,
+  reducedMotion,
 }: {
   theme: ArenaTheme;
   ballFlight: BallFlight3D | null;
   ballPosRef: React.MutableRefObject<THREE.Vector3>;
   ballActiveRef: React.MutableRefObject<boolean>;
   crowdExcitement?: CrowdExcitement | null;
+  reducedMotion?: boolean;
 }) {
   const courtTex = useMemo(() => createCourtTexture(theme), [theme]);
   const roughTex = useMemo(() => createCourtRoughnessTexture(), []);
@@ -1324,6 +1343,7 @@ function StadiumStructure({
         ballPosRef={ballPosRef}
         ballActiveRef={ballActiveRef}
         crowdExcitement={crowdExcitement}
+        reducedMotion={reducedMotion}
       />
 
       {/* Distant Crowd Light Specks across all 4 stands */}
@@ -2562,7 +2582,7 @@ function PlayerToken3D({
           style={{
             background: theme.scene.badgeBg,
             border: `1.5px solid ${active && raised ? highlightColor : hovered && raised ? tokenColor : isLight ? "rgba(15,23,42,0.22)" : "rgba(255,255,255,0.22)"}`,
-            color: active && raised ? (isLight ? "#B45309" : highlightColor) : theme.scene.badgeInk,
+            color: active && raised ? theme.scene.badgeActiveText : theme.scene.badgeInk,
             transform: active && raised ? "scale(1.1)" : "scale(1)",
             boxShadow: active && raised ? `0 0 18px -2px ${highlightColor}` : undefined,
           }}
@@ -2832,11 +2852,13 @@ function CameraRig({
   isAwakened,
   activeFigure,
   shockwave,
+  reducedMotion,
   projectorRef,
 }: {
   isAwakened: boolean;
   activeFigure: FigureId;
   shockwave: StadiumCourt3DProps["shockwave"];
+  reducedMotion: boolean;
   projectorRef: React.MutableRefObject<Project3DToScreenFn | null>;
 }) {
   const { camera, gl, pointer, size } = useThree();
@@ -2869,6 +2891,7 @@ function CameraRig({
 
     // Trigger subtle stadium tremor on explosive spike / ace smash!
     if (
+      !reducedMotion &&
       shockwave &&
       shakeRef.current.id !== shockwave.id &&
       (shockwave.kind === "spike" || shockwave.kind === "ace")
@@ -2878,13 +2901,13 @@ function CameraRig({
         amp: shockwave.kind === "spike" ? 0.24 : 0.16,
       };
     }
-    shakeRef.current.amp = THREE.MathUtils.damp(shakeRef.current.amp, 0, 11, dt);
+    shakeRef.current.amp = reducedMotion ? 0 : THREE.MathUtils.damp(shakeRef.current.amp, 0, 11, dt);
     const shakeX =
-      shakeRef.current.amp > 0.005
+      !reducedMotion && shakeRef.current.amp > 0.005
         ? Math.sin(state.clock.elapsedTime * 68) * shakeRef.current.amp
         : 0;
     const shakeY =
-      shakeRef.current.amp > 0.005
+      !reducedMotion && shakeRef.current.amp > 0.005
         ? Math.cos(state.clock.elapsedTime * 54) * shakeRef.current.amp * 0.7
         : 0;
 
@@ -2893,10 +2916,10 @@ function CameraRig({
     let tz = 16.5;
 
     if (!isAwakened) {
-      const driftX = Math.sin(state.clock.elapsedTime * 0.32) * 1.4;
-      const driftY = Math.cos(state.clock.elapsedTime * 0.25) * 0.28;
-      tx = driftX + pointer.x * 0.85;
-      ty = 7.6 + driftY + pointer.y * 0.26;
+      const driftX = reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 0.32) * 1.4;
+      const driftY = reducedMotion ? 0 : Math.cos(state.clock.elapsedTime * 0.25) * 0.28;
+      tx = driftX + (reducedMotion ? 0 : pointer.x * 0.85);
+      ty = 7.6 + driftY + (reducedMotion ? 0 : pointer.y * 0.26);
       tz = isDesktop ? 17.6 : 18.0;
       desiredLook.set(0, 0.9, -0.8);
     } else {
@@ -2904,23 +2927,28 @@ function CameraRig({
       const [lx, ly, lz] = node.cameraLook;
       const distScale = isDesktop ? 1 : 1.24;
 
-      tx = cx * distScale + pointer.x * 0.65;
-      ty = cy + pointer.y * 0.25;
+      tx = cx * distScale + (reducedMotion ? 0 : pointer.x * 0.65);
+      ty = cy + (reducedMotion ? 0 : pointer.y * 0.25);
       tz = cz * distScale;
       desiredLook.set(lx, ly - 1.15, lz);
     }
 
-    cam.position.set(
-      THREE.MathUtils.damp(cam.position.x, tx, 2.1, dt) + shakeX,
-      THREE.MathUtils.damp(cam.position.y, ty, 2.1, dt) + shakeY,
-      THREE.MathUtils.damp(cam.position.z, tz, 2.1, dt)
-    );
+    if (reducedMotion) {
+      cam.position.set(tx, ty, tz);
+      targetLook.copy(desiredLook);
+    } else {
+      cam.position.set(
+        THREE.MathUtils.damp(cam.position.x, tx, 2.1, dt) + shakeX,
+        THREE.MathUtils.damp(cam.position.y, ty, 2.1, dt) + shakeY,
+        THREE.MathUtils.damp(cam.position.z, tz, 2.1, dt)
+      );
 
-    targetLook.set(
-      THREE.MathUtils.damp(targetLook.x, desiredLook.x, 2.3, dt),
-      THREE.MathUtils.damp(targetLook.y, desiredLook.y, 2.3, dt),
-      THREE.MathUtils.damp(targetLook.z, desiredLook.z, 2.3, dt)
-    );
+      targetLook.set(
+        THREE.MathUtils.damp(targetLook.x, desiredLook.x, 2.3, dt),
+        THREE.MathUtils.damp(targetLook.y, desiredLook.y, 2.3, dt),
+        THREE.MathUtils.damp(targetLook.z, desiredLook.z, 2.3, dt)
+      );
+    }
 
     cam.lookAt(targetLook);
   });
@@ -2929,21 +2957,37 @@ function CameraRig({
 }
 
 class CanvasErrorBoundary extends React.Component<
-  { children: React.ReactNode },
+  {
+    children: React.ReactNode;
+    onError?: () => void;
+    bg: string;
+    ink: string;
+  },
   { hasError: boolean }
 > {
-  constructor(props: { children: React.ReactNode }) {
+  constructor(props: {
+    children: React.ReactNode;
+    onError?: () => void;
+    bg: string;
+    ink: string;
+  }) {
     super(props);
     this.state = { hasError: false };
   }
   static getDerivedStateFromError() {
     return { hasError: true };
   }
+  componentDidCatch() {
+    this.props.onError?.();
+  }
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-full w-full items-center justify-center p-6 text-center font-mono text-xs opacity-70">
-          3D WebGL unavailable — use the bottom dock to explore all 8 chapters.
+        <div
+          className="flex h-full w-full items-center justify-center p-6 text-center font-mono text-sm font-medium"
+          style={{ backgroundColor: this.props.bg, color: this.props.ink }}
+        >
+          WebGL is unavailable — switching to the 2D Recruiter View.
         </div>
       );
     }
@@ -3018,6 +3062,32 @@ function DynamicLighting({
   );
 }
 
+function WebGLContextWatcher({ onLost }: { onLost?: () => void }) {
+  const { gl } = useThree();
+  const onLostRef = useRef(onLost);
+
+  useEffect(() => {
+    onLostRef.current = onLost;
+  }, [onLost]);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    let active = true;
+    const handleLost = (e: Event) => {
+      e.preventDefault();
+      if (!active) return;
+      onLostRef.current?.();
+    };
+    canvas.addEventListener("webglcontextlost", handleLost, false);
+    return () => {
+      active = false;
+      canvas.removeEventListener("webglcontextlost", handleLost, false);
+    };
+  }, [gl]);
+
+  return null;
+}
+
 export const StadiumCourt3D = React.memo(function StadiumCourt3D(
   props: StadiumCourt3DProps
 ) {
@@ -3029,7 +3099,11 @@ export const StadiumCourt3D = React.memo(function StadiumCourt3D(
     : props.restingBallPos[0];
 
   return (
-    <CanvasErrorBoundary>
+    <CanvasErrorBoundary
+      onError={props.onWebGLUnavailable}
+      bg={theme.cssVars["--bg"]}
+      ink={theme.cssVars["--ink"]}
+    >
       <div
         className="fixed inset-0 z-0 h-screen w-screen"
         style={{ backgroundColor: theme.scene.bg }}
@@ -3043,6 +3117,7 @@ export const StadiumCourt3D = React.memo(function StadiumCourt3D(
             powerPreference: "high-performance",
           }}
         >
+          <WebGLContextWatcher onLost={props.onWebGLUnavailable} />
           <color attach="background" args={[theme.scene.bg]} />
           <fog attach="fog" args={[theme.scene.bg, theme.id === "light" ? 30 : 26, 68]} />
 
@@ -3057,6 +3132,7 @@ export const StadiumCourt3D = React.memo(function StadiumCourt3D(
             ballPosRef={liveBallPosRef}
             ballActiveRef={liveBallActiveRef}
             crowdExcitement={props.crowdExcitement}
+            reducedMotion={Boolean(props.reducedMotion)}
           />
 
           <ArenaJumbotron3D
@@ -3150,6 +3226,7 @@ export const StadiumCourt3D = React.memo(function StadiumCourt3D(
             isAwakened={props.isAwakened}
             activeFigure={props.activeFigure}
             shockwave={props.shockwave}
+            reducedMotion={Boolean(props.reducedMotion)}
             projectorRef={props.projectorRef}
           />
         </Canvas>

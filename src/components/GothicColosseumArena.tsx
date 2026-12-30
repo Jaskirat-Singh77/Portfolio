@@ -2,13 +2,16 @@
 
 import dynamic from "next/dynamic";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import {
   Award,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   Headphones,
+  LayoutList,
+  Mail,
   Moon,
   MousePointerClick,
   Pause,
@@ -36,6 +39,9 @@ import {
   ArenaThemeId,
 } from "@/data/themes";
 import { CoachAction } from "@/lib/coachEngine";
+import { useDialogFocus } from "@/lib/useDialogFocus";
+import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
+import { detectWebGLSupport } from "@/lib/webgl";
 import { playWhistleChirp } from "@/lib/whistleAudio";
 import type {
   BallFlight3D,
@@ -57,6 +63,7 @@ import {
 import { CoachChatbot } from "./CoachChatbot";
 import { CommandPlaybook } from "./CommandPlaybook";
 import { DeepDiveSheet } from "./DeepDiveSheet";
+import { RecruiterView } from "./RecruiterView";
 import { RefereeCallCard } from "./RefereeCallCard";
 import { SovereignDossierModal } from "./SovereignDossierModal";
 import {
@@ -89,7 +96,12 @@ const StadiumCourt3D = dynamic(
   () => import("./StadiumCourt3D").then((m) => m.StadiumCourt3D),
   {
     ssr: false,
-    loading: () => <div className="fixed inset-0 z-0 bg-[#080E1C]" />,
+    loading: () => (
+      <div
+        className="fixed inset-0 z-0"
+        style={{ backgroundColor: "var(--bg)" }}
+      />
+    ),
   }
 );
 
@@ -130,7 +142,7 @@ function MatchSyncBadge({
       }
       transition={{ duration: 0.42, ease: "easeOut" }}
       className="relative flex items-center gap-2 rounded-full px-2.5 py-1"
-      style={{ background: "rgba(255,255,255,0.06)", border: "1px solid var(--border)" }}
+      style={{ background: "var(--chip-bg)", border: "1px solid var(--border)" }}
       title="Progress: percentage of portfolio explored. Reach 100% to unlock the Executive Dossier!"
     >
       {impactKey > 0 && (
@@ -158,13 +170,13 @@ function MatchSyncBadge({
         </div>
       )}
 
-      <svg viewBox="0 0 28 28" className="h-6 w-6 -rotate-90">
+      <svg viewBox="0 0 28 28" className="h-6 w-6 -rotate-90" aria-hidden="true">
         <circle
           cx="14"
           cy="14"
           r={r}
           fill="none"
-          stroke="rgba(255,255,255,0.16)"
+          stroke="var(--bar-border)"
           strokeWidth="2.8"
         />
         <motion.circle
@@ -191,8 +203,16 @@ function MatchSyncBadge({
 }
 
 export function GothicColosseumArena() {
+  const reducedMotion = usePrefersReducedMotion();
   const [themeId, setThemeId] = useState<ArenaThemeId>("dark");
+  const [viewMode, setViewMode] = useState<"court" | "recruiter">("court");
+  const [webglAvailable, setWebglAvailable] = useState(true);
+  const [webglFallbackNotice, setWebglFallbackNotice] = useState(false);
+  const viewModeRef = useRef<"court" | "recruiter">("court");
+  const isLeavingCourtRef = useRef(false);
   const stage1DownRef = useRef<{ x: number; y: number } | null>(null);
+  const guideRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [isAwakened, setIsAwakened] = useState(false);
   const [isServing, setIsServing] = useState(false);
   const [figuresRaised, setFiguresRaised] = useState(false);
@@ -325,6 +345,66 @@ export function GothicColosseumArena() {
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [menuOpen, guideOpen]);
+
+  // Auto-detect WebGL capability and gracefully fall back to 2D Quick Recruiter View if unavailable
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (!detectWebGLSupport()) {
+      const t = window.setTimeout(() => {
+        setWebglAvailable(false);
+        setViewMode("recruiter");
+        setWebglFallbackNotice(true);
+        setGuideOpen(false);
+      }, 0);
+      return () => window.clearTimeout(t);
+    }
+  }, []);
+
+  const handleWebGLUnavailable = useCallback(() => {
+    // Ignore intentional context loss fired when React unmounts the 3D Canvas switching to 2D
+    if (isLeavingCourtRef.current || viewModeRef.current !== "court") return;
+    setWebglAvailable(false);
+    setViewMode("recruiter");
+    setWebglFallbackNotice(true);
+    setGuideOpen(false);
+    setTourActive(false);
+    setTourPaused(false);
+  }, []);
+
+  const handleEnterRecruiterView = useCallback(() => {
+    isLeavingCourtRef.current = true;
+    clearTourTimers();
+    setTourActive(false);
+    setTourPaused(false);
+    setGuideOpen(false);
+    setMenuOpen(false);
+    setCoachOpen(false);
+    setRefereeOpen(false);
+    setCommandOpen(false);
+    setViewMode("recruiter");
+  }, [clearTourTimers]);
+
+  const handleEnterCourtView = useCallback(() => {
+    if (!webglAvailable && !detectWebGLSupport()) {
+      setViewMode("recruiter");
+      setWebglFallbackNotice(true);
+      return;
+    }
+    isLeavingCourtRef.current = false;
+    setWebglAvailable(true);
+    setWebglFallbackNotice(false);
+    setViewMode("court");
+  }, [webglAvailable]);
+
+  useDialogFocus({
+    open: viewMode === "court" && guideOpen && !tourActive && !deepDive && !coachOpen && !refereeOpen,
+    containerRef: guideRef,
+    onClose: () => setGuideOpen(false),
+    trapFocus: false,
+  });
 
   // Auto-dismiss one-time startup guide after 9 seconds
   useEffect(() => {
@@ -493,12 +573,9 @@ export function GothicColosseumArena() {
       // UI, dock & camera already blended smoothly mid-flight!
       setRestingBallPos(meta.landingPos);
       setRallyCount((c) => c + 1);
+      setCourtBanner(null);
       if (meta.kind === "spike") {
         triggerRefSignal("ace", "BOOM · SPIKE KILL!", { sound: false });
-        setCourtBanner({ text: "SPIKE LANDED! · CROWD ROARS", tone: "ace" });
-        schedule(() => setCourtBanner(null), 1300);
-      } else {
-        setCourtBanner(null);
       }
     } else if (meta.kind === "ace") {
       if (meta.returnPos) setRestingBallPos(meta.returnPos);
@@ -533,29 +610,40 @@ export function GothicColosseumArena() {
       id,
       from: COURT_3D_POINTS.serveOrigin,
       to: targetPos,
-      duration: 0.72,
-      arcHeight: 3.0,
+      duration: reducedMotion ? 0.08 : 0.72,
+      arcHeight: reducedMotion ? 0.4 : 3.0,
       kind: "serve",
     });
-  }, [isServing, isAwakened]);
+  }, [isServing, isAwakened, reducedMotion]);
 
-  const handleSkipRitual = () => {
-    clearTimers();
-    activeFlightRef.current = null;
-    setGuideOpen(false);
-    setIsServing(false);
-    setBallFlight(null);
-    setViewportFlight(null);
-    setShockwave(null);
-    setCourtBanner(null);
-    setFiguresRaised(true);
-    setIsAwakened(true);
-    setActiveFigure("OVERVIEW");
-    setServeBonus(20);
-    setVisitedFigures(new Set(["OVERVIEW"]));
-    setMatchStartMs(Date.now());
-    setRestingBallPos(UNDEAD_FIGURES.OVERVIEW.pos3d);
-  };
+  const handleJumpToSectionDirect = useCallback(
+    (section: FigureId) => {
+      clearTimers();
+      clearTourTimers();
+      activeFlightRef.current = null;
+      setGuideOpen(false);
+      setTourActive(false);
+      setTourPaused(false);
+      setIsServing(false);
+      setBallFlight(null);
+      setViewportFlight(null);
+      setShockwave(null);
+      setCourtBanner(null);
+      setFiguresRaised(true);
+      setIsAwakened(true);
+      setActiveFigure(section);
+      setServeBonus(20);
+      setVisitedFigures((prev) => {
+        const next = new Set(prev);
+        next.add(section);
+        return next;
+      });
+      setMatchStartMs((prev) => prev ?? Date.now());
+      setRestingBallPos(UNDEAD_FIGURES[section].pos3d);
+      setViewMode("court");
+    },
+    [clearTourTimers]
+  );
 
   const handleResetRitual = () => {
     clearTimers();
@@ -639,22 +727,24 @@ export function GothicColosseumArena() {
         landingPos: toPos,
       };
 
-      if (isSpike) {
-        setCourtBanner({ text: `SPIKE!! → ${toNode.label}`, tone: "tempo" });
-      }
-
       setBallFlight({
         id,
         from: fromPos,
         to: toPos,
-        duration: isSpike
-          ? Math.min(0.64, Math.max(0.46, dist * 0.045))
-          : Math.min(1.02, Math.max(0.72, dist * 0.072)),
-        arcHeight: isSpike ? 1.95 : Math.max(2.0, Math.min(3.3, dist * 0.25)),
+        duration: reducedMotion
+          ? 0.08
+          : isSpike
+            ? Math.min(0.64, Math.max(0.46, dist * 0.045))
+            : Math.min(1.02, Math.max(0.72, dist * 0.072)),
+        arcHeight: reducedMotion
+          ? 0.3
+          : isSpike
+            ? 1.95
+            : Math.max(2.0, Math.min(3.3, dist * 0.25)),
         kind: isSpike ? "spike" : "pass",
       });
     },
-    [isAwakened, activeFigure, clearTourTimers]
+    [isAwakened, activeFigure, clearTourTimers, reducedMotion]
   );
 
   const handleSelectFigure = useCallback(
@@ -926,7 +1016,10 @@ export function GothicColosseumArena() {
       }
 
       if (e.key === "Escape") {
-        if (commandOpen) {
+        if (menuOpen) {
+          setMenuOpen(false);
+          menuButtonRef.current?.focus();
+        } else if (commandOpen) {
           setCommandOpen(false);
         } else if (guideOpen) {
           setGuideOpen(false);
@@ -945,7 +1038,7 @@ export function GothicColosseumArena() {
         return;
       }
 
-      if (!isAwakened || guideOpen || commandOpen || coachOpen || refereeOpen || deepDive || dossierOpen) return;
+      if (viewMode !== "court" || !isAwakened || guideOpen || menuOpen || commandOpen || coachOpen || refereeOpen || deepDive || dossierOpen) return;
 
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
@@ -965,6 +1058,8 @@ export function GothicColosseumArena() {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [
+    viewMode,
+    menuOpen,
     isAwakened,
     guideOpen,
     commandOpen,
@@ -1117,7 +1212,50 @@ export function GothicColosseumArena() {
     });
   };
 
+  if (viewMode === "recruiter") {
+    return (
+      <MotionConfig reducedMotion="user">
+        <div
+          style={currentTheme.cssVars as React.CSSProperties}
+          className="relative h-screen w-screen overflow-hidden"
+        >
+          <RecruiterView
+            themeId={themeId}
+            webglAvailable={webglAvailable}
+            webglFallbackNotice={webglFallbackNotice}
+            onDismissFallbackNotice={() => setWebglFallbackNotice(false)}
+            onToggleTheme={() => setThemeId((prev) => (prev === "dark" ? "light" : "dark"))}
+            onEnterCourt={handleEnterCourtView}
+            onBackHome={() => {
+              if (webglAvailable) {
+                handleResetRitual();
+                setViewMode("court");
+              } else {
+                setWebglFallbackNotice(true);
+              }
+            }}
+            onOpenDeepDive={(target) => setDeepDive(target)}
+            onOpenDossier={() => setDossierOpen(true)}
+          />
+
+          <DeepDiveSheet
+            target={deepDive}
+            onClose={() => setDeepDive(null)}
+            onSelectTarget={(target) => setDeepDive(target)}
+            onInspectStep={handleInspectStep}
+          />
+
+          <SovereignDossierModal
+            open={dossierOpen}
+            onClose={() => setDossierOpen(false)}
+          />
+        </div>
+      </MotionConfig>
+    );
+  }
+
   return (
+    <MotionConfig reducedMotion="user">
     <div
       style={currentTheme.cssVars as React.CSSProperties}
       className={`relative h-screen w-screen overflow-hidden ${
@@ -1154,12 +1292,18 @@ export function GothicColosseumArena() {
       }}
     >
       {/* Full-Bleed Live 3D Stadium (Adapts Colors & Camera Angle Per Section!) */}
+      <a href="#arena-main" className="skip-link">
+        Skip to main content
+      </a>
+
       <StadiumCourt3D
         themeId={themeId}
         isAwakened={isAwakened}
         figuresRaised={figuresRaised}
         activeFigure={activeFigure}
         brightShowcase={!hasPopupOpen}
+        reducedMotion={reducedMotion}
+        onWebGLUnavailable={handleWebGLUnavailable}
         ballFlight={ballFlight}
         restingBallPos={restingBallPos}
         hideBall={Boolean(viewportFlight)}
@@ -1176,7 +1320,10 @@ export function GothicColosseumArena() {
 
       {/* Full-Match Tour Top-Edge Progress Rail */}
       {tourActive && isAwakened && TOUR_SCRIPT[tourStepIdx] && (
-        <div className="pointer-events-none fixed top-0 right-0 left-0 z-50 h-[3px] bg-white/10">
+        <div
+          className="pointer-events-none fixed top-0 right-0 left-0 z-50 h-[3px]"
+          style={{ background: "var(--chip-bg)" }}
+        >
           {!tourPaused && (
             <motion.div
               key={`tour-bar-${tourRunId}`}
@@ -1256,18 +1403,49 @@ export function GothicColosseumArena() {
           </span>
         </button>
 
-        {/* Center: Primary Two Controls (Desktop) */}
+        {/* Center: Mode Switch + Primary Controls (Desktop) */}
         <div className="pointer-events-auto ui-bar hidden items-center gap-2 rounded-full p-1.5 md:flex">
+          {/* Segmented Mode Switcher: Court Mode <-> Recruiter Mode */}
+          <div
+            role="group"
+            aria-label="View mode"
+            className="flex items-center rounded-full p-0.5"
+            style={{ background: "var(--chip-bg)", border: "1px solid var(--border)" }}
+          >
+            <button
+              type="button"
+              aria-pressed="true"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-xs font-bold cursor-pointer"
+              style={{
+                background: "linear-gradient(135deg, var(--accent), var(--accent-cta-end))",
+                color: "var(--accent-ink)",
+              }}
+            >
+              <VolleyballIcon className="h-3.5 w-3.5" />
+              <span>Court</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed="false"
+              onClick={handleEnterRecruiterView}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-xs font-semibold transition hover:bg-[var(--btn-hover)] cursor-pointer"
+              style={{ color: "var(--ink)" }}
+            >
+              <LayoutList className="h-3.5 w-3.5" style={{ color: "var(--accent-2-text)" }} />
+              <span>Recruiter</span>
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={handleToggleTour}
-            className="accent-btn inline-flex items-center gap-2 rounded-full px-4 py-2 font-mono text-xs font-bold tracking-wide cursor-pointer"
+            className="ui-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs font-semibold tracking-wide cursor-pointer"
             title={tourActive ? "Stop Full Match Tour" : "Watch Full Match Tour (Serve → All 8 Zones → Ace!)"}
           >
             {tourActive ? (
-              <Pause className="h-4 w-4" />
+              <Pause className="h-3.5 w-3.5" style={{ color: "var(--accent-text)" }} />
             ) : (
-              <VolleyballIcon className="h-4 w-4" />
+              <Play className="h-3.5 w-3.5" style={{ color: "var(--accent-text)" }} />
             )}
             <span>{tourActive ? "Stop Tour" : "Play Tour"}</span>
           </button>
@@ -1282,15 +1460,15 @@ export function GothicColosseumArena() {
               setGuideOpen(false);
               setCoachOpen((o) => !o);
             }}
-            className="ui-btn inline-flex items-center gap-2 rounded-full px-3.5 py-2 font-mono text-xs font-semibold tracking-wide cursor-pointer"
+            className="ui-btn inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-xs font-semibold tracking-wide cursor-pointer"
             style={
               coachOpen
-                ? { borderColor: "var(--accent)", background: "var(--accent-soft)", color: "var(--accent-2)" }
+                ? { borderColor: "var(--accent)", background: "var(--accent-soft)", color: "var(--accent-2-text)" }
                 : undefined
             }
             title="Ask Coach AI anything about Jaskirat & the court"
           >
-            <Headphones className="h-3.5 w-3.5" style={{ color: "var(--accent-2)" }} />
+            <Headphones className="h-3.5 w-3.5" style={{ color: "var(--accent-2-text)" }} />
             <span>Ask Coach</span>
             <span className="h-2 w-2 rounded-full bg-[#10B981]" aria-hidden="true" />
           </button>
@@ -1302,7 +1480,18 @@ export function GothicColosseumArena() {
           className="pointer-events-auto relative flex items-center gap-2"
         >
           <div className="ui-bar flex items-center gap-2 rounded-full p-1.5">
-            {/* Mobile compact primary buttons */}
+            {/* Mobile compact mode switch */}
+            <button
+              type="button"
+              onClick={handleEnterRecruiterView}
+              aria-label="Switch to Recruiter Mode"
+              className="ui-btn inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 font-mono text-xs font-bold md:hidden cursor-pointer"
+            >
+              <LayoutList className="h-3.5 w-3.5" style={{ color: "var(--accent-2-text)" }} />
+              <span>2D</span>
+            </button>
+
+            {/* Mobile compact tour button */}
             <button
               type="button"
               onClick={handleToggleTour}
@@ -1346,21 +1535,23 @@ export function GothicColosseumArena() {
               className="ui-btn inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
             >
               {themeId === "dark" ? (
-                <Sun className="h-4 w-4" style={{ color: "var(--accent-2)" }} />
+                <Sun className="h-4 w-4" style={{ color: "var(--accent-2-text)" }} />
               ) : (
-                <Moon className="h-4 w-4" style={{ color: "var(--accent)" }} />
+                <Moon className="h-4 w-4" style={{ color: "var(--accent-text)" }} />
               )}
             </button>
 
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
+              aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-label="Open arena controls menu"
               className="ui-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-xs font-semibold cursor-pointer"
               title="Search, Referee, Theme & Reset"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: "var(--accent-2)" }} />
+              <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: "var(--accent-2-text)" }} />
               <span className="hidden sm:inline">Menu</span>
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${menuOpen ? "rotate-180" : ""}`} />
             </button>
@@ -1377,47 +1568,61 @@ export function GothicColosseumArena() {
                 className="clipboard-surface absolute top-14 right-0 z-50 w-64 overflow-hidden rounded-2xl border p-2"
                 style={{ borderColor: "var(--border-strong)" }}
               >
-                <div className="space-y-1">
+                <div role="menu" className="space-y-1">
                   <button
                     type="button"
+                    role="menuitem"
+                    onClick={handleEnterRecruiterView}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-mono text-xs font-semibold transition hover:bg-[var(--btn-hover)] cursor-pointer"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    <LayoutList className="h-4 w-4" style={{ color: "var(--accent-text)" }} />
+                    <span>Quick Recruiter View (2D)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
                     onClick={() => {
                       setMenuOpen(false);
                       handleStopTour();
                       setCommandOpen(true);
                     }}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition hover:bg-white/10 cursor-pointer"
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition hover:bg-[var(--btn-hover)] cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5 font-mono text-xs font-semibold" style={{ color: "var(--ink)" }}>
-                      <Search className="h-4 w-4" style={{ color: "var(--accent-2)" }} />
+                      <Search className="h-4 w-4" style={{ color: "var(--accent-2-text)" }} />
                       Search Plays
                     </span>
-                    <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px]" style={{ color: "var(--muted)" }}>
+                    <kbd className="rounded px-1.5 py-0.5 font-mono text-[11px]" style={{ background: "var(--chip-bg)", color: "var(--muted)" }}>
                       ⌘K
                     </kbd>
                   </button>
 
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       setMenuOpen(false);
                       setCoachOpen((o) => !o);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-mono text-xs font-semibold transition hover:bg-white/10 md:hidden cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-mono text-xs font-semibold transition hover:bg-[var(--btn-hover)] md:hidden cursor-pointer"
                     style={{ color: "var(--ink)" }}
                   >
-                    <Headphones className="h-4 w-4" style={{ color: "var(--accent-2)" }} />
+                    <Headphones className="h-4 w-4" style={{ color: "var(--accent-2-text)" }} />
                     <span>Ask Coach AI</span>
                   </button>
 
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       setMenuOpen(false);
                       handleClickReferee();
                     }}
-                    className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition hover:bg-white/10 cursor-pointer"
+                    className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition hover:bg-[var(--btn-hover)] cursor-pointer"
                   >
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--accent-text)" }} />
                     <div>
                       <div className="font-mono text-xs font-semibold" style={{ color: "var(--ink)" }}>
                         Referee · Match Stats
@@ -1430,25 +1635,27 @@ export function GothicColosseumArena() {
 
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       setMenuOpen(false);
                       setDossierOpen(true);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-mono text-xs font-semibold transition hover:bg-white/10 cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-mono text-xs font-semibold transition hover:bg-[var(--btn-hover)] cursor-pointer"
                     style={{ color: "var(--ink)" }}
                   >
-                    <Award className="h-4 w-4" style={{ color: "var(--accent-2)" }} />
+                    <Award className="h-4 w-4" style={{ color: "var(--accent-2-text)" }} />
                     <span>Executive Dossier</span>
                   </button>
 
                   {isAwakened && (
                     <button
                       type="button"
+                      role="menuitem"
                       onClick={() => {
                         setMenuOpen(false);
                         handleResetRitual();
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-mono text-xs font-semibold transition hover:bg-white/10 cursor-pointer"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-mono text-xs font-semibold transition hover:bg-[var(--btn-hover)] cursor-pointer"
                       style={{ color: "var(--muted)" }}
                     >
                       <RotateCcw className="h-4 w-4" />
@@ -1510,10 +1717,10 @@ export function GothicColosseumArena() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-widest">
                 <span className="h-2 w-2 rounded-full bg-[#EF4444] animate-pulse" />
-                <span style={{ color: "var(--accent)" }}>
+                <span style={{ color: "var(--accent-text)" }}>
                   LIVE {String(tourStepIdx + 1).padStart(2, "0")}/{String(TOUR_SCRIPT.length).padStart(2, "0")}
                 </span>
-                <span style={{ color: "var(--accent-2)" }}>
+                <span style={{ color: "var(--accent-2-text)" }}>
                   {TOUR_SCRIPT[tourStepIdx].label}
                 </span>
               </div>
@@ -1535,7 +1742,7 @@ export function GothicColosseumArena() {
                           ? "var(--accent)"
                           : i < tourStepIdx
                             ? "var(--accent-2)"
-                            : "rgba(255,255,255,0.16)",
+                            : "var(--chip-bg)",
                     }}
                   />
                 ))}
@@ -1547,7 +1754,7 @@ export function GothicColosseumArena() {
                 type="button"
                 onClick={handleTourPrev}
                 aria-label="Previous tour beat"
-                className="flex h-7 w-7 items-center justify-center rounded-full border transition hover:bg-white/10 cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-full border transition hover:bg-[var(--btn-hover)] cursor-pointer"
                 style={{ borderColor: "var(--border)", color: "var(--ink)" }}
               >
                 <SkipBack className="h-3 w-3" />
@@ -1568,7 +1775,7 @@ export function GothicColosseumArena() {
                 type="button"
                 onClick={handleTourNext}
                 aria-label="Next tour beat"
-                className="flex h-7 w-7 items-center justify-center rounded-full border transition hover:bg-white/10 cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-full border transition hover:bg-[var(--btn-hover)] cursor-pointer"
                 style={{ borderColor: "var(--border)", color: "var(--ink)" }}
               >
                 <SkipForward className="h-3 w-3" />
@@ -1577,7 +1784,7 @@ export function GothicColosseumArena() {
                 type="button"
                 onClick={handleStopTour}
                 aria-label="Exit tour"
-                className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full border transition hover:bg-white/10 cursor-pointer"
+                className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full border transition hover:bg-[var(--btn-hover)] cursor-pointer"
                 style={{ borderColor: "var(--border)", color: "var(--muted)" }}
               >
                 <X className="h-3 w-3" />
@@ -1592,6 +1799,8 @@ export function GothicColosseumArena() {
         {!tourActive && courtBanner && (
           <motion.div
             key={`banner-${courtBanner.text}`}
+            role="status"
+            aria-live="polite"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
@@ -1600,15 +1809,15 @@ export function GothicColosseumArena() {
             style={{
               color:
                 courtBanner.tone === "oob"
-                  ? "#EF4444"
+                  ? "var(--status-err)"
                   : courtBanner.tone === "ace"
-                    ? "#10B981"
-                    : "var(--accent-2)",
+                    ? "var(--status-ok)"
+                    : "var(--accent-2-text)",
               borderColor:
                 courtBanner.tone === "oob"
-                  ? "#EF4444"
+                  ? "var(--status-err)"
                   : courtBanner.tone === "ace"
-                    ? "#10B981"
+                    ? "var(--status-ok)"
                     : "var(--border-strong)",
             }}
           >
@@ -1622,86 +1831,134 @@ export function GothicColosseumArena() {
           ======================================================== */}
       <AnimatePresence>
         {!isAwakened && !isServing && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-none fixed inset-x-0 bottom-10 z-20 flex flex-col items-center px-6 text-center sm:bottom-14"
-          >
-            <div
-              className="mb-3 inline-flex items-center gap-2 rounded-full px-3.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em]"
-              style={{
-                background: "var(--accent-soft)",
-                border: "1px solid var(--border-strong)",
-                color: "var(--accent-2)",
-              }}
-            >
-              <span>Interactive 3D Volleyball Portfolio</span>
-            </div>
-
-            <h1
-              className="font-display text-5xl font-bold tracking-tight drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)] sm:text-7xl"
-              style={{ color: "var(--ink)" }}
-            >
-              {COLOSSEUM_META.fullName}
-            </h1>
-
-            <p
-              className="mt-3 max-w-lg text-sm leading-relaxed sm:text-base"
-              style={{ color: "var(--muted)" }}
-            >
-              {COLOSSEUM_META.subtitle}
-            </p>
-
-            {/* Click-Anywhere Serve Callout (no redundant Serve button!) */}
             <motion.div
-              animate={{ opacity: [0.8, 1, 0.8], y: [0, -3, 0] }}
-              transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
-              className="mt-6 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.18em]"
-              style={{
-                background: "var(--bar-bg)",
-                borderColor: "var(--border-strong)",
-                color: "var(--accent-2)",
-              }}
+              id="arena-main"
+              tabIndex={-1}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: reducedMotion ? 0.01 : 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex flex-col items-center px-4 text-center sm:bottom-12 sm:px-6 focus:outline-none"
             >
-              <VolleyballIcon className="h-4 w-4" style={{ color: "var(--accent)" }} />
-              <span>Click Anywhere on Court to Serve</span>
+              <div
+                className="mb-2.5 inline-flex items-center gap-2 rounded-full px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.2em]"
+                style={{
+                  background: "var(--bar-bg)",
+                  border: "1px solid var(--border-strong)",
+                  color: "var(--accent-2-text)",
+                }}
+              >
+                <span>Interactive 3D Volleyball Portfolio</span>
+              </div>
+
+              <h1
+                className={`font-display text-4xl font-bold tracking-tight sm:text-7xl ${
+                  currentTheme.id === "light"
+                    ? ""
+                    : "drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]"
+                }`}
+                style={{ color: "var(--ink)" }}
+              >
+                {COLOSSEUM_META.fullName}
+              </h1>
+
+              <p
+                className="mt-2.5 max-w-lg text-sm leading-relaxed font-medium sm:text-base"
+                style={{ color: "var(--ink)", opacity: 0.9 }}
+              >
+                {COLOSSEUM_META.subtitle}
+              </p>
+
+              {/* Two Primary Entry Modes */}
+              <div className="pointer-events-auto mt-5 flex flex-wrap items-center justify-center gap-3">
+                <motion.button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleServeToAwaken();
+                  }}
+                  animate={
+                    reducedMotion
+                      ? undefined
+                      : {
+                          boxShadow: [
+                            "0 0 0 0px var(--accent-soft)",
+                            "0 0 0 10px rgba(0,0,0,0)",
+                            "0 0 0 0px rgba(0,0,0,0)",
+                          ],
+                        }
+                  }
+                  transition={
+                    reducedMotion
+                      ? undefined
+                      : { duration: 2.2, repeat: Infinity, ease: "easeOut" }
+                  }
+                  className="accent-btn inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  <VolleyballIcon className="h-5 w-5" />
+                  <span>Explore the Court</span>
+                </motion.button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEnterRecruiterView();
+                  }}
+                  className="solid-pill inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  <LayoutList className="h-4 w-4" />
+                  <span>Quick Recruiter View</span>
+                </button>
+              </div>
+
+              {/* Prominent Direct Recruiter Actions (No Tour Required!) */}
+              <div className="pointer-events-auto mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleJumpToSectionDirect("PROJECTS");
+                  }}
+                  className="ui-bar inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-mono text-xs font-bold transition hover:scale-[1.03] cursor-pointer"
+                  style={{ color: "var(--ink)" }}
+                >
+                  <VolleyballIcon className="h-3.5 w-3.5" style={{ color: "var(--accent-text)" }} />
+                  <span>View Projects</span>
+                </button>
+
+                <a
+                  href={COLOSSEUM_META.resumePath}
+                  download="Jaskirat_Singh_Resume.pdf"
+                  onClick={(e) => e.stopPropagation()}
+                  className="ui-bar inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-mono text-xs font-bold transition hover:scale-[1.03]"
+                  style={{ color: "var(--ink)" }}
+                >
+                  <Download className="h-3.5 w-3.5" style={{ color: "var(--accent-2-text)" }} />
+                  <span>Download Résumé</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleJumpToSectionDirect("CONTACT");
+                  }}
+                  className="ui-bar inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-mono text-xs font-bold transition hover:scale-[1.03] cursor-pointer"
+                  style={{ color: "var(--ink)" }}
+                >
+                  <Mail className="h-3.5 w-3.5" style={{ color: "var(--accent-text)" }} />
+                  <span>Contact</span>
+                </button>
+              </div>
+
+              <div
+                className="mt-3 hidden items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] sm:inline-flex"
+                style={{ color: "var(--muted)" }}
+              >
+                <span>Or click anywhere on the court to serve</span>
+              </div>
             </motion.div>
-
-            <div className="pointer-events-auto mt-5 flex flex-wrap items-center justify-center gap-3.5">
-              <motion.button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleToggleTour();
-                }}
-                animate={{
-                  boxShadow: [
-                    "0 0 0 0px var(--accent-soft)",
-                    "0 0 0 10px rgba(0,0,0,0)",
-                    "0 0 0 0px rgba(0,0,0,0)",
-                  ],
-                }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut" }}
-                className="accent-btn inline-flex items-center gap-2.5 rounded-full px-8 py-4 font-mono text-sm font-bold uppercase tracking-wider cursor-pointer"
-              >
-                <VolleyballIcon className="h-5 w-5" />
-                <span>Watch Full Match Tour</span>
-              </motion.button>
-
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSkipRitual();
-                }}
-                className="ui-btn inline-flex items-center rounded-full px-5 py-4 font-mono text-xs font-bold uppercase tracking-wide cursor-pointer"
-              >
-                <span>Skip Intro</span>
-              </button>
-            </div>
-          </motion.div>
         )}
       </AnimatePresence>
 
@@ -1712,12 +1969,14 @@ export function GothicColosseumArena() {
       <AnimatePresence mode="wait">
         {isAwakened && (
           <motion.section
+            id="arena-main"
+            tabIndex={-1}
             key={activeFigure}
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className={`pointer-events-none fixed inset-x-0 bottom-20 z-20 max-h-[66vh] overflow-y-auto px-4 pb-2 transition-[padding] duration-300 sm:px-6 lg:bottom-24 lg:max-h-[62vh] ${
+            transition={{ duration: reducedMotion ? 0.01 : 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className={`pointer-events-none fixed inset-x-0 bottom-20 z-20 max-h-[66vh] overflow-y-auto px-4 pb-2 transition-[padding] duration-300 sm:px-6 lg:bottom-24 lg:max-h-[62vh] focus:outline-none ${
               coachOpen ? "lg:pl-[410px]" : ""
             }`}
           >
@@ -1768,27 +2027,30 @@ export function GothicColosseumArena() {
       <AnimatePresence>
         {guideOpen && !tourActive && !deepDive && !coachOpen && !refereeOpen && (
           <motion.div
+            ref={guideRef}
+            tabIndex={-1}
             initial={{ opacity: 0, y: -18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -14, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 340, damping: 28 }}
             role="dialog"
-            aria-label="Quick Court Guide"
+            aria-labelledby="court-guide-title"
             data-guide-root=""
-            className="clipboard-surface fixed top-20 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-3xl border"
+            className="clipboard-surface fixed top-[72px] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-3xl border"
             style={{ borderColor: "var(--border-strong)" }}
           >
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div
-                    className="font-mono text-[10px] font-bold uppercase tracking-[0.22em]"
-                    style={{ color: "var(--accent-2)" }}
+                    className="font-mono text-[11px] font-bold uppercase tracking-[0.2em]"
+                    style={{ color: "var(--accent-2-text)" }}
                   >
                     How to Play · Shown Once
                   </div>
                   <h3
-                    className="mt-0.5 font-display text-xl font-bold"
+                    id="court-guide-title"
+                    className="mt-0.5 font-display text-lg sm:text-xl font-bold"
                     style={{ color: "var(--ink)" }}
                   >
                     Welcome to the 3D Court
@@ -1809,7 +2071,7 @@ export function GothicColosseumArena() {
                   className="rounded-2xl p-3.5"
                   style={{ background: "var(--card-sub)", border: "1px solid var(--border)" }}
                 >
-                  <VolleyballIcon className="h-5 w-5" style={{ color: "var(--accent)" }} />
+                  <VolleyballIcon className="h-5 w-5" style={{ color: "var(--accent-text)" }} />
                   <div className="mt-2 font-display text-sm font-bold" style={{ color: "var(--ink)" }}>
                     Serve &amp; Spike
                   </div>
@@ -1822,7 +2084,7 @@ export function GothicColosseumArena() {
                   className="rounded-2xl p-3.5"
                   style={{ background: "var(--card-sub)", border: "1px solid var(--border)" }}
                 >
-                  <MousePointerClick className="h-5 w-5" style={{ color: "var(--accent-2)" }} />
+                  <MousePointerClick className="h-5 w-5" style={{ color: "var(--accent-2-text)" }} />
                   <div className="mt-2 font-display text-sm font-bold" style={{ color: "var(--ink)" }}>
                     Quick Navigation
                   </div>
@@ -1835,7 +2097,7 @@ export function GothicColosseumArena() {
                   className="rounded-2xl p-3.5"
                   style={{ background: "var(--card-sub)", border: "1px solid var(--border)" }}
                 >
-                  <Headphones className="h-5 w-5" style={{ color: "var(--accent)" }} />
+                  <Headphones className="h-5 w-5" style={{ color: "var(--accent-text)" }} />
                   <div className="mt-2 font-display text-sm font-bold" style={{ color: "var(--ink)" }}>
                     Ref &amp; Coach
                   </div>
@@ -1903,20 +2165,21 @@ export function GothicColosseumArena() {
                   <button
                     key={id}
                     type="button"
+                    aria-current={active ? "page" : undefined}
                     onClick={() => handleSelectFigure(id)}
                     className={`relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-mono text-[11px] font-bold tracking-wider transition hover:scale-[1.03] cursor-pointer ${
-                      active ? "" : "hover:bg-white/12"
+                      active ? "" : "hover:bg-[var(--btn-hover)]"
                     }`}
                     style={{
                       color: active
                         ? "var(--accent-ink)"
                         : "var(--ink)",
-                      opacity: active ? 1 : visited ? 0.94 : 0.78,
+                      opacity: active ? 1 : visited ? 0.96 : 0.85,
                       border: active
                         ? "1px solid transparent"
                         : visited
-                          ? "1px solid rgba(255,255,255,0.2)"
-                          : "1px solid rgba(255,255,255,0.1)",
+                          ? "1px solid var(--bar-border)"
+                          : "1px solid var(--border)",
                     }}
                   >
                     {active && (
@@ -1925,7 +2188,7 @@ export function GothicColosseumArena() {
                         transition={{ type: "spring", stiffness: 360, damping: 28 }}
                         className="absolute inset-0 rounded-full"
                         style={{
-                          background: "linear-gradient(135deg, var(--accent), var(--accent-2))",
+                          background: "linear-gradient(135deg, var(--accent), var(--accent-cta-end))",
                           boxShadow: "0 4px 18px -4px var(--accent-soft)",
                         }}
                       />
@@ -2022,5 +2285,6 @@ export function GothicColosseumArena() {
         onClose={() => setDossierOpen(false)}
       />
     </div>
+    </MotionConfig>
   );
 }

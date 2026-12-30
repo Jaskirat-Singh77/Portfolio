@@ -70,7 +70,7 @@ export function ProjectsStage({
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
-          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2)" }}>
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2-text)" }}>
             02 {"//"} Signature Plays
           </span>
           <h2 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: "var(--ink)" }}>
@@ -103,16 +103,16 @@ export function ProjectsStage({
                   className="rounded-full px-3 py-1 font-mono text-xs font-bold tracking-wide"
                   style={{
                     background: idx < 2 ? "var(--accent-soft)" : "var(--accent-2-soft)",
-                    color: idx < 2 ? "var(--accent)" : "var(--accent-2)",
+                    color: idx < 2 ? "var(--accent-text)" : "var(--accent-2-text)",
                     border: "1px solid var(--border)",
                   }}
                 >
                   {project.rank === "S-RANK" ? "Flagship" : "Production"}
                 </span>
-                <ArrowUpRight className="h-4 w-4 opacity-80" style={{ color: "var(--accent-2)" }} />
+                <ArrowUpRight className="h-4 w-4 opacity-80" style={{ color: "var(--accent-2-text)" }} />
               </div>
 
-              <div className="mt-4 font-mono text-3xl font-bold leading-none" style={{ color: "var(--accent)" }}>
+              <div className="mt-4 font-mono text-3xl font-bold leading-none" style={{ color: "var(--accent-text)" }}>
                 {project.metricValue}
               </div>
               <div className="mt-1 font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
@@ -170,12 +170,12 @@ export function OverviewStage({ onPassTo }: { onPassTo: (t: FigureId) => void })
       className="mx-auto grid w-full max-w-5xl grid-cols-1 items-end gap-6 lg:grid-cols-12"
     >
       <motion.div variants={cardSpring} className="lg:col-span-7">
-        <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2)" }}>
+        <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2-text)" }}>
           01 {"//"} Team Captain
         </span>
         <h2 className="mt-2 font-display text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl" style={{ color: "var(--ink)" }}>
           Orchestrating systems{" "}
-          <span style={{ color: "var(--accent)" }}>built to perform.</span>
+          <span style={{ color: "var(--accent-text)" }}>built to perform.</span>
         </h2>
         <p className="mt-4 max-w-xl text-sm leading-relaxed sm:text-base" style={{ color: "var(--muted)" }}>
           {COLOSSEUM_META.bio}
@@ -211,7 +211,7 @@ export function OverviewStage({ onPassTo }: { onPassTo: (t: FigureId) => void })
           <motion.div key={item.k} variants={cardSpring}>
             <SpotlightCard className="px-5 py-4">
               <div className="flex items-center gap-3.5">
-                <span className="font-mono text-xs font-bold" style={{ color: "var(--accent)" }}>
+                <span className="font-mono text-xs font-bold" style={{ color: "var(--accent-text)" }}>
                   {item.k}
                 </span>
                 <div>
@@ -244,7 +244,7 @@ export function SkillsStage({ onPassTo }: { onPassTo: (t: FigureId) => void }) {
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
-          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2)" }}>
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2-text)" }}>
             03 {"//"} Tactical Stack
           </span>
           <h2 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: "var(--ink)" }}>
@@ -266,7 +266,7 @@ export function SkillsStage({ onPassTo }: { onPassTo: (t: FigureId) => void }) {
         {SKILL_CATEGORIES.map((cat) => (
           <motion.div key={cat.id} variants={cardSpring} className="h-full">
             <SpotlightCard className="p-5 sm:p-6">
-              <div className="font-mono text-xs font-bold tracking-wider" style={{ color: "var(--accent)" }}>
+              <div className="font-mono text-xs font-bold tracking-wider" style={{ color: "var(--accent-text)" }}>
                 {cat.code}
               </div>
               <h3 className="mt-1 font-display text-xl font-bold" style={{ color: "var(--ink)" }}>
@@ -314,7 +314,7 @@ export function ExperienceStage({
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
-          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2)" }}>
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2-text)" }}>
             04 {"//"} Match History
           </span>
           <h2 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: "var(--ink)" }}>
@@ -355,7 +355,7 @@ export function ExperienceStage({
                 className="p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold tracking-wider" style={{ color: "var(--accent-2)" }}>
+                  <span className="font-mono text-xs font-bold tracking-wider" style={{ color: "var(--accent-2-text)" }}>
                     {item.period}
                   </span>
                   <span
@@ -363,7 +363,7 @@ export function ExperienceStage({
                     style={{
                       background: "var(--accent-soft)",
                       border: "1px solid var(--border-strong)",
-                      color: "var(--accent)",
+                      color: "var(--accent-text)",
                     }}
                   >
                     {item.metric}
@@ -415,7 +415,7 @@ export function LeadershipStage({ onPassTo }: { onPassTo: (t: FigureId) => void 
       className="mx-auto w-full max-w-5xl text-center"
     >
       <motion.div variants={cardSpring} className="mb-5">
-        <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2)" }}>
+        <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--accent-2-text)" }}>
           05 {"//"} Floor General
         </span>
         <h2 className="mt-1 font-display text-3xl font-bold sm:text-4xl" style={{ color: "var(--ink)" }}>
@@ -430,7 +430,7 @@ export function LeadershipStage({ onPassTo }: { onPassTo: (t: FigureId) => void 
         {LEADERSHIP_RECORD.pillars.map((p) => (
           <motion.div key={p.title} variants={cardSpring} className="h-full">
             <SpotlightCard className="p-5 text-left">
-              <span className="font-mono text-xs font-bold" style={{ color: "var(--accent)" }}>
+              <span className="font-mono text-xs font-bold" style={{ color: "var(--accent-text)" }}>
                 {p.code}
               </span>
               <h3 className="mt-2 font-display text-lg font-bold" style={{ color: "var(--ink)" }}>
@@ -472,7 +472,7 @@ export function TrophiesStage({ onPassTo }: { onPassTo: (t: FigureId) => void })
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
-          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2)" }}>
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2-text)" }}>
             06 {"//"} Podium Honors
           </span>
           <h2 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: "var(--ink)" }}>
@@ -497,7 +497,7 @@ export function TrophiesStage({ onPassTo }: { onPassTo: (t: FigureId) => void })
               <div className="font-mono text-xs tracking-wider" style={{ color: "var(--muted)" }}>
                 Honor {t.code}
               </div>
-              <div className="mt-3 font-mono text-4xl font-bold leading-none sm:text-5xl" style={{ color: "var(--accent)" }}>
+              <div className="mt-3 font-mono text-4xl font-bold leading-none sm:text-5xl" style={{ color: "var(--accent-text)" }}>
                 {t.metric}
               </div>
               <div className="mt-3 font-display text-base font-bold" style={{ color: "var(--ink)" }}>
@@ -535,7 +535,7 @@ export function ArsenalStage({
         <SpotlightCard className="p-6">
           <div className="flex flex-1 flex-col gap-5 sm:flex-row sm:items-stretch">
             <div className="flex flex-1 flex-col">
-              <div className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2)" }}>
+              <div className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2-text)" }}>
                 All-Access Match Pass · Resume
               </div>
               <h2 className="mt-1.5 font-display text-2xl font-bold sm:text-3xl" style={{ color: "var(--ink)" }}>
@@ -571,7 +571,7 @@ export function ArsenalStage({
             >
               <div className="font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
                 <div>Setter</div>
-                <div className="mt-0.5 font-bold" style={{ color: "var(--accent)" }}>
+                <div className="mt-0.5 font-bold" style={{ color: "var(--accent-text)" }}>
                   #09
                 </div>
               </div>
@@ -604,7 +604,7 @@ export function ArsenalStage({
                 <span className="font-display text-sm font-bold" style={{ color: "var(--ink)" }}>
                   {link.label}
                 </span>
-                <ExternalLink className="h-3.5 w-3.5" style={{ color: "var(--accent-2)" }} />
+                <ExternalLink className="h-3.5 w-3.5" style={{ color: "var(--accent-2-text)" }} />
               </div>
               <div className="mt-auto pt-3 font-mono text-xs" style={{ color: "var(--muted)" }}>
                 {link.handle}
@@ -669,7 +669,7 @@ export function ContactStage({
     >
       <motion.div variants={cardSpring} className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
         <div>
-          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2)" }}>
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-2-text)" }}>
             08 {"//"} Behind the Service Line
           </span>
           <h2 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: "var(--ink)" }}>
@@ -678,13 +678,29 @@ export function ContactStage({
         </div>
 
         {status === "ace" && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/60 bg-[#10B981]/20 px-3.5 py-1.5 font-mono text-xs font-bold text-[#34D399]">
+          <span
+            role="status"
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-xs font-bold"
+            style={{
+              background: "var(--status-ok-bg)",
+              borderColor: "var(--status-ok)",
+              color: "var(--status-ok)",
+            }}
+          >
             <CheckCircle2 className="h-4 w-4" />
             Service Ace · Sent
           </span>
         )}
         {status === "oob" && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EF4444]/60 bg-[#EF4444]/20 px-3.5 py-1.5 font-mono text-xs font-bold text-[#F87171]">
+          <span
+            role="alert"
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-xs font-bold"
+            style={{
+              background: "var(--status-err-bg)",
+              borderColor: "var(--status-err)",
+              color: "var(--status-err)",
+            }}
+          >
             <AlertTriangle className="h-4 w-4" />
             Out of Bounds · Check Fields
           </span>
@@ -707,8 +723,9 @@ export function ContactStage({
             }}
             placeholder="Your Name"
             aria-label="Name"
+            aria-invalid={Boolean(errors.name)}
             className={`flow-input rounded-2xl px-4 py-3 text-sm sm:col-span-3 ${
-              errors.name ? "!border-[#EF4444]" : ""
+              errors.name ? "!border-[var(--status-err)]" : ""
             }`}
           />
           <input
@@ -720,8 +737,9 @@ export function ContactStage({
             }}
             placeholder="you@domain.com"
             aria-label="Email"
+            aria-invalid={Boolean(errors.email)}
             className={`flow-input rounded-2xl px-4 py-3 text-sm sm:col-span-3 ${
-              errors.email ? "!border-[#EF4444]" : ""
+              errors.email ? "!border-[var(--status-err)]" : ""
             }`}
           />
           <input
@@ -733,8 +751,9 @@ export function ContactStage({
             }}
             placeholder="Role, idea, or system challenge..."
             aria-label="Message"
+            aria-invalid={Boolean(errors.message)}
             className={`flow-input rounded-2xl px-4 py-3 text-sm sm:col-span-4 ${
-              errors.message ? "!border-[#EF4444]" : ""
+              errors.message ? "!border-[var(--status-err)]" : ""
             }`}
           />
           <button

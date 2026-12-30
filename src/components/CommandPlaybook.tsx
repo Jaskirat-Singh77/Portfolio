@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
@@ -30,6 +30,7 @@ import {
   UNDEAD_FIGURES,
 } from "@/data/colosseumData";
 import { ArenaThemeId } from "@/data/themes";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 interface PlayItem {
   id: string;
@@ -71,10 +72,15 @@ function CommandPlaybookInner({
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+  useDialogFocus({
+    open: true,
+    containerRef: dialogRef,
+    initialFocusRef: inputRef,
+    onClose,
+    trapFocus: true,
+  });
 
   const allItems = useMemo<PlayItem[]>(() => {
     const items: PlayItem[] = [];
@@ -302,6 +308,8 @@ function CommandPlaybookInner({
       />
 
       <motion.div
+        ref={dialogRef}
+        tabIndex={-1}
         initial={{ opacity: 0, y: -14, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -10, scale: 0.97 }}
@@ -314,7 +322,7 @@ function CommandPlaybookInner({
           className="flex items-center gap-3 border-b px-5 py-4"
           style={{ borderColor: "var(--border)" }}
         >
-          <Search className="h-4 w-4 shrink-0" style={{ color: "var(--accent-2)" }} />
+          <Search className="h-4 w-4 shrink-0" style={{ color: "var(--accent-2-text)" }} />
           <input
             ref={inputRef}
             type="text"
@@ -366,7 +374,7 @@ function CommandPlaybookInner({
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
                         style={{
                           background: selected ? "var(--card-sub)" : "var(--chip-bg)",
-                          color: selected ? "var(--accent)" : "var(--accent-2)",
+                          color: selected ? "var(--accent-text)" : "var(--accent-2-text)",
                         }}
                       >
                         <Icon className="h-4 w-4" />
@@ -389,14 +397,14 @@ function CommandPlaybookInner({
                         className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest"
                         style={{
                           background: "var(--chip-bg)",
-                          color: selected ? "var(--accent)" : "var(--muted)",
+                          color: selected ? "var(--accent-text)" : "var(--muted)",
                           border: "1px solid var(--border)",
                         }}
                       >
                         {item.badge}
                       </span>
                       {selected && (
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent)" }} />
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent-text)" }} />
                       )}
                     </button>
                   </li>
